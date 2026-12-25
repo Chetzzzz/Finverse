@@ -1,5 +1,6 @@
 package com.Finverse.Merchant.Service;
 
+import com.Finverse.Merchant.Dto.MerchantProfileResponse;
 import com.Finverse.Merchant.Dto.MerchantRegistrationRequest;
 import com.Finverse.Merchant.Entity.Merchant;
 import com.Finverse.Merchant.Repository.MerchantRepository;
@@ -49,6 +50,30 @@ public class MerchantService {
         merchant.setUser(user);
 
         return merchantRepository.save(merchant);
+
+    }
+
+
+    public MerchantProfileResponse getMyProfile (){
+
+        User user = (User) SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getPrincipal();
+
+        Merchant merchant = merchantRepository.findByUserId(user.getId())
+                .orElseThrow(()->new RuntimeException("Merchant profile not found"));
+
+
+        return  new MerchantProfileResponse(
+
+                merchant.getId(),
+                merchant.getBusinessName(),
+                merchant.getBusinessEmail(),
+                merchant.getBusinessType(),
+                merchant.getStatus(),
+                merchant.getCreatedAt()
+        );
 
     }
 }
