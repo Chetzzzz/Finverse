@@ -1,6 +1,8 @@
 package com.Finverse.Merchant.Service;
 
+import com.Finverse.Merchant.Dto.MerchantListResponse;
 import com.Finverse.Merchant.Dto.MerchantProfileResponse;
+import com.Finverse.Merchant.Dto.MerchantPublicProfileResponse;
 import com.Finverse.Merchant.Dto.MerchantRegistrationRequest;
 import com.Finverse.Merchant.Entity.Merchant;
 import com.Finverse.Merchant.Repository.MerchantRepository;
@@ -9,6 +11,9 @@ import com.Finverse.User.Repository.UserRepository;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class MerchantService {
@@ -76,4 +81,50 @@ public class MerchantService {
         );
 
     }
+
+
+
+    public List<MerchantListResponse> getActiveMerchants (){
+
+        List<Merchant> merchants = merchantRepository.findByStatus("ACTIVE");
+
+        List<MerchantListResponse> response = new ArrayList<>();
+
+        for (Merchant merchant : merchants){
+
+            MerchantListResponse merchantResponse  = new MerchantListResponse(
+
+                    merchant.getId(),
+                    merchant.getBusinessName(),
+                    merchant.getBusinessEmail(),
+                    merchant.getBusinessType()
+            );
+
+            response.add(merchantResponse);
+        }
+        return response;
+
+    }
+
+
+
+    public MerchantPublicProfileResponse getMerchantById (Long id){
+
+            Merchant merchant = merchantRepository.findById(id)
+                    .orElseThrow(()-> new RuntimeException("Merchant not found"));
+
+        if (!"ACTIVE".equals(merchant.getStatus())) {
+            throw new RuntimeException("Merchant is not active");
+        }
+
+        return new MerchantPublicProfileResponse(
+                merchant.getId(),
+                merchant.getBusinessName(),
+                merchant.getBusinessEmail(),
+                merchant.getBusinessType()
+        );
+
+    }
+
+
 }

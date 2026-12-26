@@ -1,14 +1,14 @@
 package com.Finverse.Merchant.Controller;
 
-import com.Finverse.Merchant.Dto.MerchantProfileResponse;
-import com.Finverse.Merchant.Dto.MerchantRegistrationRequest;
-import com.Finverse.Merchant.Dto.MerchantRegistrationResponse;
+import com.Finverse.Merchant.Dto.*;
 import com.Finverse.Merchant.Entity.Merchant;
 import com.Finverse.Merchant.Service.MerchantService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/merchants")
@@ -46,4 +46,20 @@ public class MerchantController {
 
 
     }
+
+
+    @GetMapping
+    public ResponseEntity<List<MerchantListResponse>> getActiveMerchants (){
+
+        return ResponseEntity.ok(merchantService.getActiveMerchants());
+    }
+
+
+    @GetMapping("/{id}")
+    public ResponseEntity<MerchantPublicProfileResponse> getMerchantById (@PathVariable Long id){
+
+        return ResponseEntity.ok(merchantService.getMerchantById(id));
+    }
+
+
 }

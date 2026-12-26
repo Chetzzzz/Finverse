@@ -5,6 +5,7 @@ import com.Finverse.Auth.Service.JwtService;
 import com.Finverse.User.Repository.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
@@ -28,6 +29,12 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/merchants/me").hasRole("MERCHANT")
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/merchants",
+                                "/api/v1/merchants/*")
+                        .hasAnyRole("CUSTOMER", "MERCHANT")
+                        .requestMatchers("/api/v1/payments/**", "/api/v1/wallet/**")
+                        .hasAnyRole("CUSTOMER", "MERCHANT")
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session

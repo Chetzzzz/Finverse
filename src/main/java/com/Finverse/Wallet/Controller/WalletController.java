@@ -1,15 +1,18 @@
 package com.Finverse.Wallet.Controller;
 
+import com.Finverse.Payment.Dto.TransactionHistoryResponse;
 import com.Finverse.Wallet.Dto.WalletBalanceResponse;
 import com.Finverse.Wallet.Dto.WalletResponse;
+import com.Finverse.Wallet.Dto.WalletTransferRequest;
+import com.Finverse.Wallet.Dto.WalletTransferResponse;
 import com.Finverse.Wallet.Entity.Wallet;
 import com.Finverse.Wallet.Service.WalletService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/wallet")
@@ -50,6 +53,26 @@ public class WalletController {
        return ResponseEntity.ok(walletBalanceResponse);
 
     }
+
+
+    @PostMapping("/transfer")
+    public ResponseEntity<WalletTransferResponse> transferMoney (@Valid @RequestBody WalletTransferRequest request){
+
+
+        return ResponseEntity.ok(walletService.transferMoney(request));
+
+    }
+
+
+
+    @GetMapping("/transactions")
+    public ResponseEntity<List<TransactionHistoryResponse>> getMyTransactionHistory (){
+
+        return ResponseEntity.ok(walletService.getMyTransactionHistory());
+
+    }
+
+
 
 
 }
