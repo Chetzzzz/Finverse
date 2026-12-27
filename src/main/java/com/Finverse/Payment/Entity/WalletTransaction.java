@@ -6,14 +6,12 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-
 @Entity
 @Table(name = "wallet_transactions")
 public class WalletTransaction {
 
-
-@Id
-@GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(nullable = false, unique = true)
@@ -36,18 +34,21 @@ public class WalletTransaction {
     @Column(nullable = false)
     private String status;
 
-
     private LocalDateTime createdAt;
 
     @Column(nullable = false)
     private String transactionType;
 
+    @Column(unique = true)
+    private String idempotencyKey;
+
+    @Column(precision = 19, scale = 2)
+    private BigDecimal balanceAfterTransaction;
+
 
     @PrePersist
-    public void onCreate(){
-
+    public void onCreate() {
         createdAt = LocalDateTime.now();
-
     }
 
 
@@ -121,5 +122,21 @@ public class WalletTransaction {
 
     public void setTransactionType(String transactionType) {
         this.transactionType = transactionType;
+    }
+
+    public String getIdempotencyKey() {
+        return idempotencyKey;
+    }
+
+    public void setIdempotencyKey(String idempotencyKey) {
+        this.idempotencyKey = idempotencyKey;
+    }
+
+    public BigDecimal getBalanceAfterTransaction() {
+        return balanceAfterTransaction;
+    }
+
+    public void setBalanceAfterTransaction(BigDecimal balanceAfterTransaction) {
+        this.balanceAfterTransaction = balanceAfterTransaction;
     }
 }

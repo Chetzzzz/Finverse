@@ -18,11 +18,11 @@ public class AuthController {
 
 
     private final AuthService authService;
-    private JwtService jwtService;
 
-    public AuthController(AuthService authService, JwtService jwtService) {
+
+    public AuthController(AuthService authService) {
         this.authService = authService;
-        this.jwtService=jwtService;
+
     }
 
 

@@ -1,5 +1,8 @@
 package com.Finverse.Merchant.Service;
 
+import com.Finverse.Exception.BusinessException;
+import com.Finverse.Exception.EmailAlreadyExistsException;
+import com.Finverse.Exception.ResourceNotFoundException;
 import com.Finverse.Merchant.Dto.MerchantListResponse;
 import com.Finverse.Merchant.Dto.MerchantProfileResponse;
 import com.Finverse.Merchant.Dto.MerchantPublicProfileResponse;
@@ -39,11 +42,11 @@ public class MerchantService {
 
 
         if (merchantRepository.findByUserId(user.getId()).isPresent()){
-            throw new RuntimeException("Merchant profile already exists");
+            throw new BusinessException("Merchant profile already exists");
         }
 
         if (merchantRepository.existsByBusinessEmail(merchantRegistrationRequest.getBusinessEmail())){
-            throw new RuntimeException("Business email already registered");
+            throw new EmailAlreadyExistsException("Business email already registered");
         }
 
         Merchant merchant = new Merchant();
@@ -67,7 +70,7 @@ public class MerchantService {
                 .getPrincipal();
 
         Merchant merchant = merchantRepository.findByUserId(user.getId())
-                .orElseThrow(()->new RuntimeException("Merchant profile not found"));
+                .orElseThrow(()->new ResourceNotFoundException("Merchant profile not found"));
 
 
         return  new MerchantProfileResponse(
@@ -111,10 +114,10 @@ public class MerchantService {
     public MerchantPublicProfileResponse getMerchantById (Long id){
 
             Merchant merchant = merchantRepository.findById(id)
-                    .orElseThrow(()-> new RuntimeException("Merchant not found"));
+                    .orElseThrow(()-> new ResourceNotFoundException("Merchant not found"));
 
         if (!"ACTIVE".equals(merchant.getStatus())) {
-            throw new RuntimeException("Merchant is not active");
+            throw new BusinessException("Merchant is not active");
         }
 
         return new MerchantPublicProfileResponse(

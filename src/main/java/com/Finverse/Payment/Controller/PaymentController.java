@@ -24,9 +24,11 @@ public class PaymentController {
 
 
     @PostMapping("/merchant")
-    public ResponseEntity<MerchantPaymentResponse> payMerchant(@Valid @RequestBody MerchantPaymentRequest request) {
+    public ResponseEntity<MerchantPaymentResponse> payMerchant(@Valid @RequestBody MerchantPaymentRequest request,
+                                             @RequestHeader(name = "Idempotency-Key",required = false) String idempotencyKey ) {
 
-        return ResponseEntity.ok(walletService.payMerchant(request));
+
+        return ResponseEntity.ok(walletService.payMerchant(request,idempotencyKey));
 
     }
 

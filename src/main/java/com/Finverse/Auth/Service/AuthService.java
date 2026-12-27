@@ -5,12 +5,14 @@ import com.Finverse.Auth.Dto.LoginResponse;
 import com.Finverse.Auth.Dto.RegistrationRequest;
 import com.Finverse.Auth.Dto.RegistrationResponse;
 import com.Finverse.Exception.EmailAlreadyExistsException;
+import com.Finverse.Ledger.Service.LedgerService;
 import com.Finverse.User.Entity.User;
 import com.Finverse.User.Enums.Role;
 import com.Finverse.User.Repository.UserRepository;
 import com.Finverse.Wallet.Entity.Wallet;
 import com.Finverse.Wallet.Repository.WalletRepository;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,12 +26,16 @@ public class AuthService {
     private final UserRepository userRepository;
     private final WalletRepository walletRepository;
     private final JwtService jwtService;
+    private final LedgerService ledgerService;
 
-    public AuthService(PasswordEncoder passwordEncoder, UserRepository userRepository, WalletRepository walletRepository, JwtService jwtService) {
+    public AuthService(PasswordEncoder passwordEncoder, UserRepository userRepository, WalletRepository walletRepository,
+                       JwtService jwtService, LedgerService ledgerService) {
+
         this.passwordEncoder = passwordEncoder;
         this.userRepository = userRepository;
         this.walletRepository=walletRepository;
         this.jwtService=jwtService;
+        this.ledgerService=ledgerService;
     }
 
 
@@ -60,9 +66,10 @@ public class AuthService {
         wallet.setCurrency("INR");
         wallet.setStatus("ACTIVE");
 
-        walletRepository.save(wallet);
+       Wallet savedWallet =  walletRepository.save(wallet);
 
 
+        ledgerService.createWalletLedgerAccount(savedWallet);
 
         return new RegistrationResponse(
                 "User registered successfully",
@@ -75,10 +82,10 @@ public class AuthService {
     public LoginResponse login (LoginRequest request){
 
     User user = userRepository.findByEmail(request.getEmail())
-            .orElseThrow(()->new RuntimeException("Invalid email or password"));
+            .orElseThrow(()->new BadCredentialsException("Invalid email or password"));
 
     if (!passwordEncoder.matches(request.getPassword(), user.getPassword())){
-        throw new RuntimeException("Invalid email or password");
+        throw new BadCredentialsException("Invalid email or password");
     }
 
         String token = jwtService.generateToken(user.getEmail());

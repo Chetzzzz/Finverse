@@ -1,5 +1,8 @@
 package com.Finverse.Wallet.Service;
 
+import com.Finverse.Exception.BusinessException;
+import com.Finverse.Exception.ResourceNotFoundException;
+import com.Finverse.Ledger.Service.LedgerService;
 import com.Finverse.Merchant.Dto.MerchantPaymentRequest;
 import com.Finverse.Merchant.Dto.MerchantPaymentResponse;
 import com.Finverse.Merchant.Entity.Merchant;
@@ -28,14 +31,19 @@ public class WalletService {
     private final UserRepository userRepository;
     private final WalletTransactionRepository walletTransactionRepository;
     private final MerchantRepository merchantRepository;
+    private final LedgerService ledgerService;
 
 
     public WalletService(WalletRepository walletRepository, UserRepository userRepository,
-                         WalletTransactionRepository walletTransactionRepository, MerchantRepository merchantRepository){
+                         WalletTransactionRepository walletTransactionRepository, MerchantRepository merchantRepository,
+                         LedgerService ledgerService  ){
+
+
         this.walletRepository=walletRepository;
         this.userRepository=userRepository;
         this.walletTransactionRepository=walletTransactionRepository;
         this.merchantRepository=merchantRepository;
+        this.ledgerService=ledgerService;
     }
 
 
@@ -47,7 +55,7 @@ public class WalletService {
                 .getPrincipal();
 
         return walletRepository.findByUserId(user.getId())
-                .orElseThrow(()->new RuntimeException("Wallet not found"));
+                .orElseThrow(()->new ResourceNotFoundException("Wallet not found"));
     }
 
         public BigDecimal getMyBalance(){
@@ -66,7 +74,7 @@ public class WalletService {
             if (request.getAmount() == null ||
                     request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
 
-                throw new RuntimeException("Transfer amount must be greater than zero");
+                throw new BusinessException("Transfer amount must be greater than zero");
             }
 
         User sender = (User) SecurityContextHolder
@@ -75,33 +83,47 @@ public class WalletService {
                 .getPrincipal();
 
         User recipient = userRepository.findByEmail(request.getRecipientEmail())
-                .orElseThrow(()->new RuntimeException("Recipient not found"));
+                .orElseThrow(()->new ResourceNotFoundException("Recipient not found"));
 
 
         if (sender.getId().equals(recipient.getId())){
-            throw new RuntimeException("Cannot transfer money to yourself");
+            throw new BusinessException("Cannot transfer money to yourself");
         }
 
-        Wallet senderWallet = walletRepository.findByUserId(sender.getId())
-                .orElseThrow(()-> new RuntimeException("Sender wallet not found"));
+            Wallet senderWallet;
+            Wallet recipientWallet;
 
-        Wallet recipientWallet = walletRepository.findByUserId(recipient.getId())
-                .orElseThrow(()-> new RuntimeException("Recipient wallet not found"));
+            if (sender.getId().compareTo(recipient.getId()) < 0) {
+
+                senderWallet = walletRepository.findByUserIdForUpdate(sender.getId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Sender wallet not found"));
+
+                recipientWallet = walletRepository.findByUserIdForUpdate(recipient.getId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Recipient wallet not found"));
+
+            } else {
+
+                recipientWallet = walletRepository.findByUserIdForUpdate(recipient.getId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Recipient wallet not found"));
+
+                senderWallet = walletRepository.findByUserIdForUpdate(sender.getId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Sender wallet not found"));
+            }
 
             if (!"ACTIVE".equals(senderWallet.getStatus()) ||
                     !"ACTIVE".equals(recipientWallet.getStatus())) {
 
-                throw new RuntimeException("One or both wallets are inactive");
+                throw new BusinessException("One or both wallets are inactive");
             }
 
 
 
         if (senderWallet.getBalance().compareTo(request.getAmount()) < 0){
-            throw new RuntimeException("Insufficient wallet balance");
+            throw new BusinessException("Insufficient wallet balance");
         }
 
         if (! senderWallet.getCurrency().equals(recipientWallet.getCurrency())){
-            throw new RuntimeException("Currency mismatch");
+            throw new BusinessException("Currency mismatch");
         }
 
 
@@ -125,7 +147,9 @@ public class WalletService {
             walletTransaction.setTransactionType("WALLET_TRANSFER");
 
 
-            walletTransactionRepository.save(walletTransaction);
+            WalletTransaction savedTransaction = walletTransactionRepository.save(walletTransaction);
+
+            ledgerService.recordWalletTransfer(savedTransaction,senderWallet,recipientWallet);
 
 
         return new WalletTransferResponse(
@@ -215,15 +239,62 @@ public class WalletService {
 
 
 
+
+
+    private MerchantPaymentResponse getExistingPaymentResponse(
+            WalletTransaction transaction,
+            User customer,
+            Merchant merchant,
+            BigDecimal amount) {
+
+        if (!transaction.getSender().getId().equals(customer.getId()) ||
+                !transaction.getRecipient().getId().equals(merchant.getUser().getId()) ||
+                transaction.getAmount().compareTo(amount) != 0 ||
+                !"MERCHANT_PAYMENT".equals(transaction.getTransactionType())) {
+
+            throw new BusinessException(
+                    "Idempotency key has already been used for a different payment"
+            );
+        }
+
+        if (transaction.getBalanceAfterTransaction() == null) {
+            throw new BusinessException("Original payment response is unavailable");
+        }
+
+        return new MerchantPaymentResponse(
+                "Payment successful",
+                transaction.getReferenceNumber(),
+                customer.getEmail(),
+                merchant.getBusinessName(),
+                transaction.getAmount(),
+                transaction.getBalanceAfterTransaction(),
+                transaction.getStatus()
+        );
+    }
+
+
+
+
+
+
         @Transactional
-        public MerchantPaymentResponse payMerchant (MerchantPaymentRequest request){
+        public MerchantPaymentResponse payMerchant (MerchantPaymentRequest request, String idempotencyKey){
 
 
             if (request.getAmount() == null ||
                     request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
 
-                throw new RuntimeException("Payment amount must be greater than zero");
+                throw new BusinessException("Payment amount must be greater than zero");
             }
+
+            // Validate idempotency key
+            if (idempotencyKey == null || idempotencyKey.isBlank()
+                    || idempotencyKey.length() > 100) {
+
+                throw new BusinessException("A valid Idempotency-Key is required");
+            }
+
+            idempotencyKey = idempotencyKey.trim();
 
         User customer =(User) SecurityContextHolder
                 .getContext()
@@ -232,37 +303,73 @@ public class WalletService {
 
 
             Merchant merchant = merchantRepository.findById(request.getMerchantId())
-                    .orElseThrow(()->new RuntimeException("Merchant not found"));
+                    .orElseThrow(()->new ResourceNotFoundException("Merchant not found"));
+
+
+            // First idempotency check
+            Optional<WalletTransaction> existingTransaction =
+                    walletTransactionRepository.findByIdempotencyKey(idempotencyKey);
+
+            if (existingTransaction.isPresent()) {
+                return getExistingPaymentResponse(
+                        existingTransaction.get(), customer, merchant, request.getAmount()
+                );
+            }
 
 
             if (!"ACTIVE".equals(merchant.getStatus())) {
-                 throw  new RuntimeException("Merchant is not active");
+                 throw  new BusinessException("Merchant is not active");
+            }
+
+            if (customer.getId().equals(merchant.getUser().getId())){
+                throw  new BusinessException("Cannot pay yourself");
             }
 
 
-            Wallet customerWallet = walletRepository.findByUserId(customer.getId())
-                    .orElseThrow(()-> new RuntimeException("Customer wallet not found"));
+            Wallet customerWallet;
+            Wallet merchantWallet;
 
-            Wallet merchantWallet = walletRepository.findByUserId(merchant.getUser().getId())
-                    .orElseThrow(()-> new RuntimeException("Merchant wallet not found"));
+            if (customer.getId().compareTo(merchant.getUser().getId()) < 0) {
 
+                customerWallet = walletRepository.findByUserIdForUpdate(customer.getId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Customer wallet not found"));
+
+                merchantWallet = walletRepository.findByUserIdForUpdate(merchant.getUser().getId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Merchant wallet not found"));
+
+            } else {
+
+                merchantWallet = walletRepository.findByUserIdForUpdate(merchant.getUser().getId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Merchant wallet not found"));
+
+                customerWallet = walletRepository.findByUserIdForUpdate(customer.getId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Customer wallet not found"));
+            }
+
+
+            // Second idempotency check after acquiring locks
+            existingTransaction =
+                    walletTransactionRepository.findByIdempotencyKey(idempotencyKey);
+
+            if (existingTransaction.isPresent()) {
+                return getExistingPaymentResponse(
+                        existingTransaction.get(), customer, merchant, request.getAmount()
+                );
+            }
             if (!"ACTIVE".equals(customerWallet.getStatus()) ||
                     !"ACTIVE".equals(merchantWallet.getStatus())) {
 
-                throw new RuntimeException("One or both wallets are inactive");
+                throw new BusinessException("One or both wallets are inactive");
             }
 
 
-            if (customer.getId().equals(merchant.getUser().getId())){
-                throw  new RuntimeException("Cannot pay yourself");
-            }
 
             if (customerWallet.getBalance().compareTo(request.getAmount()) < 0){
-                throw new RuntimeException("Insufficient wallet balance");
+                throw new BusinessException("Insufficient wallet balance");
             }
 
             if (! customerWallet.getCurrency().equals(merchantWallet.getCurrency())){
-                throw new RuntimeException("Currency mismatch");
+                throw new BusinessException("Currency mismatch");
             }
 
 
@@ -292,7 +399,15 @@ public class WalletService {
             transaction.setTransactionType("MERCHANT_PAYMENT");
 
 
-            walletTransactionRepository.save(transaction);
+
+            // Store idempotency information
+            transaction.setIdempotencyKey(idempotencyKey);
+            transaction.setBalanceAfterTransaction(customerWallet.getBalance());
+
+
+           WalletTransaction savedTransaction =  walletTransactionRepository.save(transaction);
+
+           ledgerService.recordWalletTransfer(savedTransaction,customerWallet,merchantWallet);
 
 
             return new MerchantPaymentResponse(
@@ -307,6 +422,7 @@ public class WalletService {
             );
 
         }
+
 
 
 }

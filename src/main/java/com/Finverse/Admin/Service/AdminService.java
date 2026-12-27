@@ -1,6 +1,8 @@
 package com.Finverse.Admin.Service;
 
 import com.Finverse.Admin.Dto.PendingMerchantResponse;
+import com.Finverse.Exception.BusinessException;
+import com.Finverse.Exception.ResourceNotFoundException;
 import com.Finverse.Merchant.Entity.Merchant;
 import com.Finverse.Merchant.Repository.MerchantRepository;
 import com.Finverse.User.Entity.User;
@@ -51,10 +53,10 @@ public class AdminService {
     public void approveMerchant(Long id){
 
         Merchant merchant = merchantRepository.findById(id)
-                .orElseThrow(()->new RuntimeException("Merchant not found"));
+                .orElseThrow(()->new ResourceNotFoundException("Merchant not found"));
 
-        if (!merchant.getStatus().equals("PENDING")){
-            throw new RuntimeException("Merchant is not pending approval");
+        if (!"PENDING".equals(merchant.getStatus())) {
+            throw new BusinessException("Merchant is not pending approval");
         }
 
         merchant.setStatus("ACTIVE");
@@ -71,10 +73,10 @@ public class AdminService {
     public void rejectMerchant(Long id){
 
         Merchant merchant = merchantRepository.findById(id)
-                .orElseThrow(()->new RuntimeException("Merchant not found"));
+                .orElseThrow(()->new ResourceNotFoundException("Merchant not found"));
 
-        if (!merchant.getStatus().equals("PENDING")){
-            throw new RuntimeException("Merchant is not pending approval");
+        if (!"PENDING".equals(merchant.getStatus())) {
+            throw new BusinessException("Merchant is not pending approval");
         }
 
         merchant.setStatus("REJECTED");

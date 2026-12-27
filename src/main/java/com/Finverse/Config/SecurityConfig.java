@@ -27,14 +27,24 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/v1/auth/**").permitAll()
+
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+
                         .requestMatchers("/api/v1/merchants/me").hasRole("MERCHANT")
+
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/merchants",
                                 "/api/v1/merchants/*")
                         .hasAnyRole("CUSTOMER", "MERCHANT")
+
+
                         .requestMatchers("/api/v1/payments/**", "/api/v1/wallet/**")
                         .hasAnyRole("CUSTOMER", "MERCHANT")
+
+
+                        .requestMatchers("/api/v1/refunds/**").hasRole("MERCHANT")
+
+
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session
