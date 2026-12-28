@@ -14,6 +14,8 @@ import com.Finverse.User.Repository.UserRepository;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -87,6 +89,7 @@ public class MerchantService {
 
 
 
+    @Cacheable(value = "activeMerchants")
     public List<MerchantListResponse> getActiveMerchants (){
 
         List<Merchant> merchants = merchantRepository.findByStatus("ACTIVE");
@@ -111,7 +114,9 @@ public class MerchantService {
 
 
 
-    public MerchantPublicProfileResponse getMerchantById (Long id){
+
+    @Cacheable(value = "merchantDetails", key = "#id")
+      public MerchantPublicProfileResponse getMerchantById (Long id){
 
             Merchant merchant = merchantRepository.findById(id)
                     .orElseThrow(()-> new ResourceNotFoundException("Merchant not found"));

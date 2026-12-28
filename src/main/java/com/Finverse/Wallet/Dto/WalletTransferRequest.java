@@ -12,6 +12,7 @@ public class WalletTransferRequest {
 
     @NotNull
     @DecimalMin(value = "0.01")
+    @Digits(integer = 17, fraction = 2)
     private BigDecimal amount;
 
 

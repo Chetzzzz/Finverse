@@ -1,5 +1,6 @@
 package com.Finverse.Wallet.Service;
 
+import com.Finverse.Config.WalletLimitConfig;
 import com.Finverse.Exception.BusinessException;
 import com.Finverse.Exception.ResourceNotFoundException;
 import com.Finverse.Ledger.Service.LedgerService;
@@ -12,9 +13,7 @@ import com.Finverse.Payment.Entity.WalletTransaction;
 import com.Finverse.Payment.Repository.WalletTransactionRepository;
 import com.Finverse.User.Entity.User;
 import com.Finverse.User.Repository.UserRepository;
-import com.Finverse.Wallet.Dto.WalletBalanceResponse;
-import com.Finverse.Wallet.Dto.WalletTransferRequest;
-import com.Finverse.Wallet.Dto.WalletTransferResponse;
+import com.Finverse.Wallet.Dto.*;
 import com.Finverse.Wallet.Entity.Wallet;
 import com.Finverse.Wallet.Repository.WalletRepository;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -22,6 +21,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
@@ -32,11 +33,12 @@ public class WalletService {
     private final WalletTransactionRepository walletTransactionRepository;
     private final MerchantRepository merchantRepository;
     private final LedgerService ledgerService;
+    private final WalletLimitConfig walletLimitConfig;
 
 
     public WalletService(WalletRepository walletRepository, UserRepository userRepository,
                          WalletTransactionRepository walletTransactionRepository, MerchantRepository merchantRepository,
-                         LedgerService ledgerService  ){
+                         LedgerService ledgerService, WalletLimitConfig walletLimitConfig  ){
 
 
         this.walletRepository=walletRepository;
@@ -44,6 +46,7 @@ public class WalletService {
         this.walletTransactionRepository=walletTransactionRepository;
         this.merchantRepository=merchantRepository;
         this.ledgerService=ledgerService;
+        this.walletLimitConfig=walletLimitConfig;
     }
 
 
@@ -76,6 +79,8 @@ public class WalletService {
 
                 throw new BusinessException("Transfer amount must be greater than zero");
             }
+
+            validatePerTransactionLimit(request.getAmount());
 
         User sender = (User) SecurityContextHolder
                 .getContext()
@@ -116,6 +121,9 @@ public class WalletService {
                 throw new BusinessException("One or both wallets are inactive");
             }
 
+            validateMaximumWalletBalance(recipientWallet, request.getAmount());
+
+            validateDailyOutgoingLimit(sender.getId(), request.getAmount());
 
 
         if (senderWallet.getBalance().compareTo(request.getAmount()) < 0){
@@ -198,6 +206,7 @@ public class WalletService {
                 }
             }
 
+
             TransactionHistoryResponse response = new TransactionHistoryResponse(
 
                     transaction.getReferenceNumber(),
@@ -214,11 +223,22 @@ public class WalletService {
 
         for (WalletTransaction transaction : receivedTransactions){
 
+
+
+            String senderName;
+
+            if ("WALLET_TOP_UP".equals(transaction.getTransactionType())) {
+                senderName = "Finverse Platform";
+            } else {
+                senderName = transaction.getSender().getEmail();
+            }
+
+
             TransactionHistoryResponse response = new TransactionHistoryResponse(
 
                     transaction.getReferenceNumber(),
                     "RECEIVED",
-                    transaction.getSender().getEmail(),
+                    senderName,
                     transaction.getAmount(),
                     transaction.getCurrency(),
                     transaction.getStatus(),
@@ -236,6 +256,80 @@ public class WalletService {
 
         return responses;
         }
+
+
+
+@Transactional
+        public WalletTopUpResponse topUpWallet (WalletTopUpRequest request){
+
+
+            if (request.getAmount() == null ||
+                    request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
+
+                throw new BusinessException("Top-up amount must be greater than zero");
+            }
+
+    validatePerTransactionLimit(request.getAmount());
+
+            User user = (User) SecurityContextHolder
+                    .getContext()
+                    .getAuthentication()
+                    .getPrincipal();
+
+
+            // Lock customer's wallet
+            Wallet wallet = walletRepository.findByUserIdForUpdate(user.getId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Wallet not found"));
+
+            if (!"ACTIVE".equals(wallet.getStatus())) {
+                throw new BusinessException("Wallet is inactive");
+            }
+
+
+    validateDailyTopUpLimit(user.getId(), request.getAmount());
+    validateMaximumWalletBalance(wallet, request.getAmount());
+
+
+            wallet.setBalance(wallet.getBalance().add(request.getAmount()));
+
+            walletRepository.save(wallet);
+
+
+            // Create top-up transaction
+            WalletTransaction transaction = new WalletTransaction();
+
+            transaction.setReferenceNumber("TXN-" + UUID.randomUUID());
+            transaction.setSender(null);
+            transaction.setRecipient(user);
+            transaction.setAmount(request.getAmount());
+            transaction.setCurrency(wallet.getCurrency());
+            transaction.setStatus("SUCCESS");
+            transaction.setTransactionType("WALLET_TOP_UP");
+            transaction.setBalanceAfterTransaction(wallet.getBalance());
+
+
+            WalletTransaction savedTransaction =
+                    walletTransactionRepository.save(transaction);
+
+
+            ledgerService.recordWalletTopUp(savedTransaction,wallet);
+
+
+            return new WalletTopUpResponse(
+
+                    "Wallet top-up successful",
+                    savedTransaction.getReferenceNumber(),
+                    request.getAmount(),
+                    wallet.getBalance(),
+                    "SUCCESS"
+
+
+            );
+
+
+        }
+
+
 
 
 
@@ -286,6 +380,8 @@ public class WalletService {
 
                 throw new BusinessException("Payment amount must be greater than zero");
             }
+
+            validatePerTransactionLimit(request.getAmount());
 
             // Validate idempotency key
             if (idempotencyKey == null || idempotencyKey.isBlank()
@@ -362,6 +458,9 @@ public class WalletService {
                 throw new BusinessException("One or both wallets are inactive");
             }
 
+            validateMaximumWalletBalance(merchantWallet, request.getAmount());
+
+            validateDailyOutgoingLimit(customer.getId(), request.getAmount());
 
 
             if (customerWallet.getBalance().compareTo(request.getAmount()) < 0){
@@ -422,6 +521,69 @@ public class WalletService {
             );
 
         }
+
+
+
+        private void validatePerTransactionLimit (BigDecimal amount){
+
+
+        if (amount.compareTo(walletLimitConfig.getPerTransaction()) > 0){
+
+            throw new BusinessException("Amount exceeds the Per-Transaction limit");
+        }
+
+        }
+
+
+    private void validateDailyOutgoingLimit(Long userId, BigDecimal amount) {
+
+        LocalDate today = LocalDate.now();
+
+        LocalDateTime start = today.atStartOfDay();
+        LocalDateTime end = today.plusDays(1).atStartOfDay();
+
+        BigDecimal totalOutgoing =
+                walletTransactionRepository.getTotalDailyOutgoing(userId, start, end);
+
+        BigDecimal newTotal = totalOutgoing.add(amount);
+
+        if (newTotal.compareTo(walletLimitConfig.getDailyOutgoing()) > 0) {
+
+            throw new BusinessException("Daily outgoing transaction limit exceeded");
+        }
+    }
+
+
+
+    private void validateMaximumWalletBalance(Wallet wallet, BigDecimal amount) {
+
+        BigDecimal newBalance = wallet.getBalance().add(amount);
+
+        if (newBalance.compareTo(walletLimitConfig.getMaxBalance()) > 0) {
+
+            throw new BusinessException("Maximum wallet balance limit exceeded");
+        }
+    }
+
+
+
+
+    private void validateDailyTopUpLimit(Long userId, BigDecimal amount) {
+
+        LocalDate today = LocalDate.now();
+
+        LocalDateTime start = today.atStartOfDay();
+        LocalDateTime end = today.plusDays(1).atStartOfDay();
+
+        BigDecimal totalTopUps =
+                walletTransactionRepository.getTotalDailyTopUps(userId, start, end);
+
+        BigDecimal newTotal = totalTopUps.add(amount);
+
+        if (newTotal.compareTo(walletLimitConfig.getDailyTopUp()) > 0) {
+            throw new BusinessException("Daily top-up limit exceeded");
+        }
+    }
 
 
 

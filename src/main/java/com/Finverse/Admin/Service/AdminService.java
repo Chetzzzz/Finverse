@@ -8,6 +8,8 @@ import com.Finverse.Merchant.Repository.MerchantRepository;
 import com.Finverse.User.Entity.User;
 import com.Finverse.User.Enums.Role;
 import com.Finverse.User.Repository.UserRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,6 +51,12 @@ public class AdminService {
         return responses;
     }
 
+
+
+    @Caching(evict = {
+            @CacheEvict(value = "activeMerchants", allEntries = true),
+            @CacheEvict(value = "merchantDetails", key = "#id")
+    })
     @Transactional
     public void approveMerchant(Long id){
 
@@ -69,6 +77,12 @@ public class AdminService {
 
     }
 
+
+
+    @Caching(evict = {
+            @CacheEvict(value = "activeMerchants", allEntries = true),
+            @CacheEvict(value = "merchantDetails", key = "#id")
+    })
     @Transactional
     public void rejectMerchant(Long id){
 

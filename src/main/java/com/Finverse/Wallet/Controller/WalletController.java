@@ -1,10 +1,7 @@
 package com.Finverse.Wallet.Controller;
 
 import com.Finverse.Payment.Dto.TransactionHistoryResponse;
-import com.Finverse.Wallet.Dto.WalletBalanceResponse;
-import com.Finverse.Wallet.Dto.WalletResponse;
-import com.Finverse.Wallet.Dto.WalletTransferRequest;
-import com.Finverse.Wallet.Dto.WalletTransferResponse;
+import com.Finverse.Wallet.Dto.*;
 import com.Finverse.Wallet.Entity.Wallet;
 import com.Finverse.Wallet.Service.WalletService;
 import jakarta.validation.Valid;
@@ -74,5 +71,11 @@ public class WalletController {
 
 
 
+    @PostMapping("/top-up")
+   public ResponseEntity<WalletTopUpResponse> topUpWallet (@Valid @RequestBody WalletTopUpRequest request){
+
+        return ResponseEntity.ok(walletService.topUpWallet(request));
+
+    }
 
 }

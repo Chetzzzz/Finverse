@@ -1,6 +1,8 @@
 package com.Finverse.Merchant.Dto;
 
-public class MerchantListResponse {
+import java.io.Serializable;
+
+public class MerchantListResponse implements Serializable {
 
     private Long id;
     private String businessName;

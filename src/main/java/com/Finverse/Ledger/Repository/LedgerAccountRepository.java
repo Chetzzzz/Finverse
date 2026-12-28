@@ -9,4 +9,5 @@ public interface LedgerAccountRepository extends JpaRepository<LedgerAccount,Lon
 
     Optional<LedgerAccount> findByWalletId (Long id);
 
+    Optional<LedgerAccount> findByAccountNumber(String accountNumber);
 }

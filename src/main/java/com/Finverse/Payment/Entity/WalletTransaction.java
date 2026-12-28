@@ -18,7 +18,7 @@ public class WalletTransaction {
     private String referenceNumber;
 
     @ManyToOne
-    @JoinColumn(name = "sender_id", nullable = false)
+    @JoinColumn(name = "sender_id", nullable = true)
     private User sender;
 
     @ManyToOne

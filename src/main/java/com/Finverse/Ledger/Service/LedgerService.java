@@ -37,6 +37,17 @@ public class LedgerService implements CommandLineRunner {
 
 
 
+
+    @Override
+    public void run(String... args) {
+        createLedgerAccountsForExistingWallets();
+        createPlatformFundingAccount();
+    }
+
+
+
+
+
     public void createWalletLedgerAccount(Wallet wallet){
 
 
@@ -72,10 +83,6 @@ public class LedgerService implements CommandLineRunner {
 
     }
 
-    @Override
-    public void run(String... args) {
-        createLedgerAccountsForExistingWallets();
-    }
 
 
 
@@ -133,6 +140,74 @@ public class LedgerService implements CommandLineRunner {
 
 
 
+    @Transactional
+    public void recordWalletTopUp(WalletTransaction walletTransaction, Wallet recipientWallet) {
+
+        LedgerAccount platformAccount = ledgerAccountRepository
+                .findByAccountNumber("PLATFORM-001")
+                .orElseThrow(() -> new RuntimeException("Platform ledger account not found"));
+
+        LedgerAccount recipientAccount = ledgerAccountRepository
+                .findByWalletId(recipientWallet.getId())
+                .orElseThrow(() -> new RuntimeException("Wallet ledger account not found"));
+
+        // Create Ledger Transaction
+        LedgerTransaction ledgerTransaction = new LedgerTransaction();
+
+        ledgerTransaction.setWalletTransaction(walletTransaction);
+        ledgerTransaction.setReferenceNumber(walletTransaction.getReferenceNumber());
+        ledgerTransaction.setTransactionType(walletTransaction.getTransactionType());
+        ledgerTransaction.setStatus("POSTED");
+        ledgerTransaction.setTotalAmount(walletTransaction.getAmount());
+
+        ledgerTransactionRepository.save(ledgerTransaction);
+
+        // Debit Platform Account
+        LedgerEntry debitEntry = new LedgerEntry();
+
+        debitEntry.setLedgerTransaction(ledgerTransaction);
+        debitEntry.setLedgerAccount(platformAccount);
+        debitEntry.setEntryType(LedgerEntryType.DEBIT);
+        debitEntry.setAmount(walletTransaction.getAmount());
+        debitEntry.setCurrency(walletTransaction.getCurrency());
+
+        ledgerEntryRepository.save(debitEntry);
+
+        // Credit Customer Wallet Account
+        LedgerEntry creditEntry = new LedgerEntry();
+
+        creditEntry.setLedgerTransaction(ledgerTransaction);
+        creditEntry.setLedgerAccount(recipientAccount);
+        creditEntry.setEntryType(LedgerEntryType.CREDIT);
+        creditEntry.setAmount(walletTransaction.getAmount());
+        creditEntry.setCurrency(walletTransaction.getCurrency());
+
+        ledgerEntryRepository.save(creditEntry);
+    }
+
+
+
+
+
+    public void createPlatformFundingAccount (){
+
+
+        if (ledgerAccountRepository.findByAccountNumber("PLATFORM-001").isPresent()) {
+            return;
+        }
+
+
+        LedgerAccount platformAccount  = new LedgerAccount();
+
+        platformAccount.setAccountNumber("PLATFORM-001");
+        platformAccount.setAccountName("Finverse Platform Funding");
+        platformAccount.setAccountType(LedgerAccountType.ASSET);
+        platformAccount.setStatus("ACTIVE");
+
+
+        ledgerAccountRepository.save(platformAccount);
+
+    }
 
 
 }
