@@ -54,4 +54,22 @@ public interface WalletTransactionRepository extends JpaRepository<WalletTransac
             @Param("end") LocalDateTime end
     );
 
+
+
+    @Query("""
+        SELECT t
+        FROM WalletTransaction t
+        WHERE t.recipient.id = :userId
+        AND t.status = 'SUCCESS'
+        AND t.transactionType = 'MERCHANT_PAYMENT'
+        AND t.createdAt >= :start
+        AND t.createdAt < :end
+        ORDER BY t.createdAt DESC
+        """)
+    List<WalletTransaction> getMerchantStatement(
+            @Param("userId") Long userId,
+            @Param("start") LocalDateTime start,
+            @Param("end") LocalDateTime end
+    );
+
 }

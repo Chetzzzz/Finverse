@@ -26,6 +26,8 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
 
                 .authorizeHttpRequests(auth -> auth
+
+                        .requestMatchers("/actuator/**").permitAll()
                         .requestMatchers("/api/v1/auth/**").permitAll()
 
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
@@ -43,6 +45,10 @@ public class SecurityConfig {
 
 
                         .requestMatchers("/api/v1/refunds/**").hasRole("MERCHANT")
+
+
+                        .requestMatchers("/api/reconciliation/**").hasRole("ADMIN")
+
 
 
                         .anyRequest().authenticated()

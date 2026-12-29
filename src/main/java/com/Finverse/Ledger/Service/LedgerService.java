@@ -1,5 +1,7 @@
 package com.Finverse.Ledger.Service;
 
+import com.Finverse.Ledger.Dto.ReconciliationItemResponse;
+import com.Finverse.Ledger.Dto.ReconciliationResponse;
 import com.Finverse.Ledger.Entity.LedgerAccount;
 import com.Finverse.Ledger.Entity.LedgerEntry;
 import com.Finverse.Ledger.Entity.LedgerTransaction;
@@ -9,13 +11,16 @@ import com.Finverse.Ledger.Repository.LedgerAccountRepository;
 import com.Finverse.Ledger.Repository.LedgerEntryRepository;
 import com.Finverse.Ledger.Repository.LedgerTransactionRepository;
 import com.Finverse.Payment.Entity.WalletTransaction;
+import com.Finverse.Payment.Repository.WalletTransactionRepository;
 import com.Finverse.Wallet.Entity.Wallet;
 import com.Finverse.Wallet.Repository.WalletRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class LedgerService implements CommandLineRunner {
@@ -24,15 +29,19 @@ public class LedgerService implements CommandLineRunner {
     private final LedgerEntryRepository ledgerEntryRepository;
     private final LedgerTransactionRepository ledgerTransactionRepository;
     private final WalletRepository walletRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
 
 
     public LedgerService(LedgerAccountRepository ledgerAccountRepository, LedgerEntryRepository ledgerEntryRepository,
-                         LedgerTransactionRepository ledgerTransactionRepository, WalletRepository walletRepository) {
+                         LedgerTransactionRepository ledgerTransactionRepository, WalletRepository walletRepository,
+                         WalletTransactionRepository walletTransactionRepository) {
+
 
         this.ledgerAccountRepository = ledgerAccountRepository;
         this.ledgerEntryRepository = ledgerEntryRepository;
         this.ledgerTransactionRepository = ledgerTransactionRepository;
         this.walletRepository=walletRepository;
+        this.walletTransactionRepository=walletTransactionRepository;
     }
 
 
@@ -206,6 +215,150 @@ public class LedgerService implements CommandLineRunner {
 
 
         ledgerAccountRepository.save(platformAccount);
+
+    }
+
+
+
+    public ReconciliationResponse reconcileTransactions() {
+
+        ReconciliationResponse response = new ReconciliationResponse();
+
+        List<WalletTransaction> walletTransactions = walletTransactionRepository.findAll();
+
+        int totalChecked = 0;
+        int matched = 0;
+        int mismatched = 0;
+        int missingLedger = 0;
+
+
+
+        List<ReconciliationItemResponse> results = new ArrayList<>();
+
+
+        for (WalletTransaction walletTransaction : walletTransactions){
+
+
+            if (!"SUCCESS".equals(walletTransaction.getStatus())) {
+                continue;
+            }
+
+            totalChecked++;
+
+
+
+            ReconciliationItemResponse item = new ReconciliationItemResponse();
+
+            item.setReferenceNumber(walletTransaction.getReferenceNumber());
+            item.setTransactionType(walletTransaction.getTransactionType());
+
+            Optional<LedgerTransaction> ledgerTransactionOptional =
+                    ledgerTransactionRepository.findByReferenceNumber(
+                            walletTransaction.getReferenceNumber() );
+
+
+            if (ledgerTransactionOptional.isEmpty()) {
+
+                item.setResult("MISSING_LEDGER");
+                item.setMessage("No corresponding ledger transaction found");
+
+                missingLedger++;
+                mismatched++;
+
+                results.add(item);
+
+                continue;
+            }
+
+            LedgerTransaction ledgerTransaction = ledgerTransactionOptional.get();
+
+            List<String> issues = new ArrayList<>();
+
+            if (!"POSTED".equals(ledgerTransaction.getStatus())) {
+                issues.add("Ledger transaction is not POSTED");
+            }
+
+            if (ledgerTransaction.getTotalAmount().compareTo(walletTransaction.getAmount()) != 0) {
+                issues.add("Ledger transaction amount does not match wallet transaction amount");
+            }
+
+
+
+            List<LedgerEntry> entries =
+                    ledgerEntryRepository.findByLedgerTransactionId(ledgerTransaction.getId());
+
+            int debitCount = 0;
+            int creditCount = 0;
+
+            LedgerEntry debitEntry = null;
+            LedgerEntry creditEntry = null;
+
+            for (LedgerEntry entry : entries) {
+
+                if (entry.getEntryType() == LedgerEntryType.DEBIT) {
+                    debitCount++;
+                    debitEntry = entry;
+                }
+
+                if (entry.getEntryType() == LedgerEntryType.CREDIT) {
+                    creditCount++;
+                    creditEntry = entry;
+                }
+            }
+
+            if (debitCount != 1) {
+                issues.add("Ledger transaction must have exactly one DEBIT entry");
+            }
+
+            if (creditCount != 1) {
+                issues.add("Ledger transaction must have exactly one CREDIT entry");
+            }
+
+
+            if (debitEntry != null && creditEntry != null) {
+
+                if (debitEntry.getAmount().compareTo(creditEntry.getAmount()) != 0) {
+                    issues.add("Debit and credit amounts do not match");
+                }
+
+                if (!debitEntry.getCurrency().equals(creditEntry.getCurrency())) {
+                    issues.add("Debit and credit currencies do not match");
+                }
+
+                if (!debitEntry.getCurrency().equals(walletTransaction.getCurrency())) {
+                    issues.add("Ledger currency does not match wallet transaction currency");
+                }
+            }
+
+            if (issues.isEmpty()) {
+
+                item.setResult("MATCHED");
+                item.setMessage("Ledger entries are balanced");
+
+                matched++;
+
+            } else {
+
+                item.setResult("MISMATCHED");
+                item.setMessage(String.join(", ", issues));
+
+                mismatched++;
+            }
+
+            results.add(item);
+
+
+        }
+
+        response.setTotalTransactionsChecked(totalChecked);
+        response.setMatchedTransactions(matched);
+        response.setMismatchedTransactions(mismatched);
+        response.setMissingLedgerTransactions(missingLedger);
+        response.setTransactionResults(results);
+
+
+
+        return response;
 
     }
 

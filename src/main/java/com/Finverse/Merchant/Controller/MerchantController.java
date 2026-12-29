@@ -8,6 +8,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+
 import java.util.List;
 
 @RestController
@@ -22,7 +24,7 @@ public class MerchantController {
 
 
     @PostMapping("/register")
-    public ResponseEntity<MerchantRegistrationResponse> register (@Valid @RequestBody MerchantRegistrationRequest request){
+    public ResponseEntity<MerchantRegistrationResponse> register(@Valid @RequestBody MerchantRegistrationRequest request) {
 
         Merchant response = merchantService.registerMerchant(request);
 
@@ -38,28 +40,43 @@ public class MerchantController {
     }
 
 
-
     @GetMapping("/me")
-    public ResponseEntity<MerchantProfileResponse> getMyProfile (){
+    public ResponseEntity<MerchantProfileResponse> getMyProfile() {
 
-      return ResponseEntity.ok(merchantService.getMyProfile());
+        return ResponseEntity.ok(merchantService.getMyProfile());
 
 
     }
 
 
     @GetMapping
-    public ResponseEntity<List<MerchantListResponse>> getActiveMerchants (){
+    public ResponseEntity<List<MerchantListResponse>> getActiveMerchants() {
 
         return ResponseEntity.ok(merchantService.getActiveMerchants());
     }
 
 
     @GetMapping("/{id}")
-    public ResponseEntity<MerchantPublicProfileResponse> getMerchantById (@PathVariable Long id){
+    public ResponseEntity<MerchantPublicProfileResponse> getMerchantById(@PathVariable Long id) {
 
         return ResponseEntity.ok(merchantService.getMerchantById(id));
     }
 
 
-}
+
+
+    @GetMapping("/me/statement")
+    public ResponseEntity<List<MerchantStatementResponse>> getMerchantStatement(
+            @RequestParam LocalDate startDate,
+            @RequestParam LocalDate endDate) {
+
+
+        return ResponseEntity.ok(merchantService.getMerchantStatement(startDate,endDate));
+
+
+    }
+
+
+
+
+    }
