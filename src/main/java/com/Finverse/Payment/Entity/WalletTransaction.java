@@ -1,5 +1,6 @@
 package com.Finverse.Payment.Entity;
 
+import com.Finverse.Settlement.Entity.Settlement;
 import com.Finverse.User.Entity.User;
 import jakarta.persistence.*;
 
@@ -44,6 +45,13 @@ public class WalletTransaction {
 
     @Column(precision = 19, scale = 2)
     private BigDecimal balanceAfterTransaction;
+
+    @Column(unique = true)
+    private String providerReference;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "settlement_id")
+    private Settlement settlement;
 
 
     @PrePersist
@@ -138,5 +146,22 @@ public class WalletTransaction {
 
     public void setBalanceAfterTransaction(BigDecimal balanceAfterTransaction) {
         this.balanceAfterTransaction = balanceAfterTransaction;
+    }
+
+    public String getProviderReference() {
+        return providerReference;
+    }
+
+    public void setProviderReference(String providerReference) {
+        this.providerReference = providerReference;
+    }
+
+
+    public Settlement getSettlement() {
+        return settlement;
+    }
+
+    public void setSettlement(Settlement settlement) {
+        this.settlement = settlement;
     }
 }

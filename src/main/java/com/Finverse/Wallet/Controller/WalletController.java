@@ -5,6 +5,9 @@ import com.Finverse.Wallet.Dto.*;
 import com.Finverse.Wallet.Entity.Wallet;
 import com.Finverse.Wallet.Service.WalletService;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -63,9 +66,9 @@ public class WalletController {
 
 
     @GetMapping("/transactions")
-    public ResponseEntity<List<TransactionHistoryResponse>> getMyTransactionHistory (){
+    public ResponseEntity<Page<TransactionHistoryResponse>> getMyTransactionHistory (@ParameterObject Pageable pageable){
 
-        return ResponseEntity.ok(walletService.getMyTransactionHistory());
+        return ResponseEntity.ok(walletService.getMyTransactionHistory(pageable));
 
     }
 

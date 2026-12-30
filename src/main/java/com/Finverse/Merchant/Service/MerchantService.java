@@ -10,12 +10,17 @@ import com.Finverse.Payment.Entity.WalletTransaction;
 import com.Finverse.Payment.Repository.WalletTransactionRepository;
 import com.Finverse.User.Entity.User;
 import com.Finverse.User.Repository.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.CacheEvict;
-
+import com.Finverse.Merchant.Entity.MerchantBankAccount;
+import com.Finverse.Merchant.Repository.MerchantBankAccountRepository;
+import java.security.SecureRandom;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -28,12 +33,15 @@ public class MerchantService {
 
     private final WalletTransactionRepository walletTransactionRepository;
 
+    private final MerchantBankAccountRepository merchantBankAccountRepository;
+    private final SecureRandom secureRandom = new SecureRandom();
 
 
-
-    public MerchantService(MerchantRepository merchantRepository, WalletTransactionRepository walletTransactionRepository) {
+    public MerchantService(MerchantRepository merchantRepository, WalletTransactionRepository walletTransactionRepository,
+                           MerchantBankAccountRepository merchantBankAccountRepository) {
         this.merchantRepository = merchantRepository;
         this.walletTransactionRepository=walletTransactionRepository;
+        this.merchantBankAccountRepository=merchantBankAccountRepository;
     }
 
 
@@ -63,8 +71,11 @@ public class MerchantService {
 
         merchant.setUser(user);
 
-        return merchantRepository.save(merchant);
+        Merchant savedMerchant = merchantRepository.save(merchant);
 
+        createBankAccount(savedMerchant);
+
+        return savedMerchant;
     }
 
 
@@ -141,7 +152,7 @@ public class MerchantService {
 
 
 
-    public List<MerchantStatementResponse> getMerchantStatement (LocalDate startDate, LocalDate endDate){
+    public Page<MerchantStatementResponse> getMerchantStatement (LocalDate startDate, LocalDate endDate, Pageable pageable){
 
 
         User user = (User) SecurityContextHolder
@@ -157,18 +168,19 @@ public class MerchantService {
 
         LocalDateTime end = endDate.plusDays(1).atStartOfDay();
 
-        List<WalletTransaction> transactions = walletTransactionRepository.getMerchantStatement(
+        Page<WalletTransaction> transactionPage = walletTransactionRepository.getMerchantStatement(
 
                 user.getId(),
                 start,
-                end
+                end,
+                pageable
 
         );
 
 
         List<MerchantStatementResponse> response = new ArrayList<>();
 
-        for (WalletTransaction transaction : transactions){
+        for (WalletTransaction transaction : transactionPage.getContent()){
 
             MerchantStatementResponse statement = new MerchantStatementResponse(
 
@@ -186,10 +198,37 @@ public class MerchantService {
 
         }
 
-        return response;
+        return new PageImpl<>(
+
+                response,
+                pageable,
+                transactionPage.getTotalElements()
+
+        );
 
     }
 
+
+    private void createBankAccount(Merchant merchant) {
+
+        String accountNumber;
+
+        do {
+            accountNumber = String.valueOf(
+                    secureRandom.nextLong(100000000000L, 1000000000000L)
+            );
+        } while (merchantBankAccountRepository.existsByAccountNumber(accountNumber));
+
+        MerchantBankAccount bankAccount = new MerchantBankAccount();
+
+        bankAccount.setMerchant(merchant);
+        bankAccount.setAccountHolderName(merchant.getBusinessName());
+        bankAccount.setBankName("Finverse Partner Bank");
+        bankAccount.setAccountNumber(accountNumber);
+        bankAccount.setIfscCode("FNVX0000001");
+
+        merchantBankAccountRepository.save(bankAccount);
+    }
 
 
 

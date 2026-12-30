@@ -4,6 +4,9 @@ import com.Finverse.Merchant.Dto.*;
 import com.Finverse.Merchant.Entity.Merchant;
 import com.Finverse.Merchant.Service.MerchantService;
 import jakarta.validation.Valid;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -66,12 +69,12 @@ public class MerchantController {
 
 
     @GetMapping("/me/statement")
-    public ResponseEntity<List<MerchantStatementResponse>> getMerchantStatement(
+    public ResponseEntity<Page<MerchantStatementResponse>> getMerchantStatement(
             @RequestParam LocalDate startDate,
-            @RequestParam LocalDate endDate) {
+            @RequestParam LocalDate endDate, @ParameterObject Pageable pageable) {
 
 
-        return ResponseEntity.ok(merchantService.getMerchantStatement(startDate,endDate));
+        return ResponseEntity.ok(merchantService.getMerchantStatement(startDate,endDate,pageable));
 
 
     }

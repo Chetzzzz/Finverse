@@ -1,5 +1,6 @@
 package com.Finverse.Wallet.Service;
 
+import com.Finverse.Audit.Service.AuditLogService;
 import com.Finverse.Config.WalletLimitConfig;
 import com.Finverse.Exception.BusinessException;
 import com.Finverse.Exception.ResourceNotFoundException;
@@ -11,11 +12,15 @@ import com.Finverse.Merchant.Repository.MerchantRepository;
 import com.Finverse.Payment.Dto.TransactionHistoryResponse;
 import com.Finverse.Payment.Entity.WalletTransaction;
 import com.Finverse.Payment.Repository.WalletTransactionRepository;
+import com.Finverse.PaymentProvider.Service.MockPaymentProviderService;
 import com.Finverse.User.Entity.User;
 import com.Finverse.User.Repository.UserRepository;
 import com.Finverse.Wallet.Dto.*;
 import com.Finverse.Wallet.Entity.Wallet;
 import com.Finverse.Wallet.Repository.WalletRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,11 +39,14 @@ public class WalletService {
     private final MerchantRepository merchantRepository;
     private final LedgerService ledgerService;
     private final WalletLimitConfig walletLimitConfig;
+    private final AuditLogService auditLogService;
+    private final MockPaymentProviderService mockPaymentProviderService;
 
 
     public WalletService(WalletRepository walletRepository, UserRepository userRepository,
                          WalletTransactionRepository walletTransactionRepository, MerchantRepository merchantRepository,
-                         LedgerService ledgerService, WalletLimitConfig walletLimitConfig  ){
+                         LedgerService ledgerService, WalletLimitConfig walletLimitConfig, AuditLogService auditLogService,
+                         MockPaymentProviderService mockPaymentProviderService){
 
 
         this.walletRepository=walletRepository;
@@ -47,6 +55,8 @@ public class WalletService {
         this.merchantRepository=merchantRepository;
         this.ledgerService=ledgerService;
         this.walletLimitConfig=walletLimitConfig;
+        this.auditLogService=auditLogService;
+        this.mockPaymentProviderService=mockPaymentProviderService;
     }
 
 
@@ -159,6 +169,12 @@ public class WalletService {
 
             ledgerService.recordWalletTransfer(savedTransaction,senderWallet,recipientWallet);
 
+            auditLogService.logAction(
+                    sender.getId(),
+                    "WALLET_TRANSFER",
+                    "Wallet Transfer Successful",
+                    savedTransaction.getReferenceNumber()
+            );
 
         return new WalletTransferResponse(
 
@@ -174,7 +190,7 @@ public class WalletService {
 
 
 
-        public List<TransactionHistoryResponse> getMyTransactionHistory (){
+        public Page<TransactionHistoryResponse> getMyTransactionHistory (Pageable pageable){
 
         User user = (User) SecurityContextHolder
                 .getContext()
@@ -182,63 +198,54 @@ public class WalletService {
                 .getPrincipal();
 
 
-        List<WalletTransaction> sentTransactions =
-                walletTransactionRepository.findBySenderId(user.getId());
 
-        List<WalletTransaction> receivedTransactions =
-                walletTransactionRepository.findByRecipientId(user.getId());
+            Page<WalletTransaction> transactionPage =
+                    walletTransactionRepository.findUserTransactions(user.getId(),pageable);
 
 
             List<TransactionHistoryResponse> responses = new ArrayList<>();
 
-        for (WalletTransaction transaction : sentTransactions){
+        for (WalletTransaction transaction : transactionPage.getContent()){
 
-            String otherPartyEmail = transaction.getRecipient().getEmail();
+            boolean isSent = transaction.getSender().getId().equals(user.getId());
 
-            if ("MERCHANT_PAYMENT".equals(transaction.getTransactionType())) {
+            String otherParty;
 
-                Optional<Merchant> merchant = merchantRepository.findByUserId(
-                        transaction.getRecipient().getId()
-                );
+            if (isSent){
 
-                if (merchant.isPresent()) {
-                    otherPartyEmail = merchant.get().getBusinessEmail();
+                otherParty = transaction.getRecipient().getEmail();
+
+                if ("MERCHANT_PAYMENT".equals(transaction.getTransactionType())) {
+
+                    Optional<Merchant> merchant = merchantRepository.findByUserId(
+                            transaction.getRecipient().getId()
+                    );
+
+
+
+                    if (merchant.isPresent()) {
+                        otherParty = merchant.get().getBusinessEmail();
+                    }
+            }
+
+            }
+
+            else {
+
+                if ("WALLET_TOP_UP".equals(transaction.getTransactionType())) {
+                    otherParty = "Finverse Platform";
+                } else {
+                    otherParty = transaction.getSender().getEmail();
                 }
+
             }
 
 
             TransactionHistoryResponse response = new TransactionHistoryResponse(
 
                     transaction.getReferenceNumber(),
-                    "SENT",
-                    otherPartyEmail,
-                    transaction.getAmount(),
-                    transaction.getCurrency(),
-                    transaction.getStatus(),
-                    transaction.getCreatedAt()
-            );
-
-            responses.add(response);
-        }
-
-        for (WalletTransaction transaction : receivedTransactions){
-
-
-
-            String senderName;
-
-            if ("WALLET_TOP_UP".equals(transaction.getTransactionType())) {
-                senderName = "Finverse Platform";
-            } else {
-                senderName = transaction.getSender().getEmail();
-            }
-
-
-            TransactionHistoryResponse response = new TransactionHistoryResponse(
-
-                    transaction.getReferenceNumber(),
-                    "RECEIVED",
-                    senderName,
+                    isSent ? "SENT" : "RECEIVED",
+                    otherParty,
                     transaction.getAmount(),
                     transaction.getCurrency(),
                     transaction.getStatus(),
@@ -250,12 +257,17 @@ public class WalletService {
 
         }
 
-        responses.sort((first,second)->
-                            second.getCreatedAt().compareTo(first.getCreatedAt()));
+        return new PageImpl<>(
+
+                responses,
+                pageable,
+                transactionPage.getTotalElements()
+        );
 
 
-        return responses;
-        }
+    }
+
+
 
 
 
@@ -290,6 +302,14 @@ public class WalletService {
     validateMaximumWalletBalance(wallet, request.getAmount());
 
 
+    String providerReference =
+            mockPaymentProviderService.processPayment(request.getAmount());
+
+    if (providerReference == null) {
+        throw new BusinessException("Payment provider rejected the payment");
+    }
+
+
             wallet.setBalance(wallet.getBalance().add(request.getAmount()));
 
             walletRepository.save(wallet);
@@ -305,7 +325,9 @@ public class WalletService {
             transaction.setCurrency(wallet.getCurrency());
             transaction.setStatus("SUCCESS");
             transaction.setTransactionType("WALLET_TOP_UP");
+            transaction.setProviderReference(providerReference);
             transaction.setBalanceAfterTransaction(wallet.getBalance());
+
 
 
             WalletTransaction savedTransaction =
@@ -315,13 +337,22 @@ public class WalletService {
             ledgerService.recordWalletTopUp(savedTransaction,wallet);
 
 
+         auditLogService.logAction(
+                 user.getId(),
+                "WALLET_TOP_UP",
+                "Wallet Top-Up Successful",
+                 savedTransaction.getReferenceNumber()
+    );
+
+
             return new WalletTopUpResponse(
 
                     "Wallet top-up successful",
                     savedTransaction.getReferenceNumber(),
                     request.getAmount(),
                     wallet.getBalance(),
-                    "SUCCESS"
+                    "SUCCESS",
+                    savedTransaction.getProviderReference()
 
 
             );
@@ -507,6 +538,14 @@ public class WalletService {
            WalletTransaction savedTransaction =  walletTransactionRepository.save(transaction);
 
            ledgerService.recordWalletTransfer(savedTransaction,customerWallet,merchantWallet);
+
+
+            auditLogService.logAction(
+                    customer.getId(),
+                    "MERCHANT_PAYMENT",
+                    "MERCHANT PAYMENT Successful",
+                    savedTransaction.getReferenceNumber()
+            );
 
 
             return new MerchantPaymentResponse(

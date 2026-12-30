@@ -10,14 +10,15 @@ public class WalletTopUpResponse {
     private BigDecimal amount;
     private BigDecimal updatedBalance;
     private String status;
+    private String providerReference;
 
-
-    public WalletTopUpResponse(String message, String referenceNumber, BigDecimal amount, BigDecimal updatedBalance, String status) {
+    public WalletTopUpResponse(String message, String referenceNumber, BigDecimal amount, BigDecimal updatedBalance, String status, String providerReference) {
         this.message = message;
         this.referenceNumber = referenceNumber;
         this.amount = amount;
         this.updatedBalance = updatedBalance;
         this.status = status;
+        this.providerReference=providerReference;
     }
 
 
@@ -61,5 +62,11 @@ public class WalletTopUpResponse {
         this.status = status;
     }
 
+    public String getProviderReference() {
+        return providerReference;
+    }
 
+    public void setProviderReference(String providerReference) {
+        this.providerReference = providerReference;
+    }
 }

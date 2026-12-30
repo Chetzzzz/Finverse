@@ -1,5 +1,6 @@
 package com.Finverse.Ledger.Service;
 
+import com.Finverse.Audit.Service.AuditLogService;
 import com.Finverse.Ledger.Dto.ReconciliationItemResponse;
 import com.Finverse.Ledger.Dto.ReconciliationResponse;
 import com.Finverse.Ledger.Entity.LedgerAccount;
@@ -12,9 +13,11 @@ import com.Finverse.Ledger.Repository.LedgerEntryRepository;
 import com.Finverse.Ledger.Repository.LedgerTransactionRepository;
 import com.Finverse.Payment.Entity.WalletTransaction;
 import com.Finverse.Payment.Repository.WalletTransactionRepository;
+import com.Finverse.User.Entity.User;
 import com.Finverse.Wallet.Entity.Wallet;
 import com.Finverse.Wallet.Repository.WalletRepository;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,11 +33,12 @@ public class LedgerService implements CommandLineRunner {
     private final LedgerTransactionRepository ledgerTransactionRepository;
     private final WalletRepository walletRepository;
     private final WalletTransactionRepository walletTransactionRepository;
+    private final AuditLogService auditLogService;
 
 
     public LedgerService(LedgerAccountRepository ledgerAccountRepository, LedgerEntryRepository ledgerEntryRepository,
                          LedgerTransactionRepository ledgerTransactionRepository, WalletRepository walletRepository,
-                         WalletTransactionRepository walletTransactionRepository) {
+                         WalletTransactionRepository walletTransactionRepository, AuditLogService auditLogService) {
 
 
         this.ledgerAccountRepository = ledgerAccountRepository;
@@ -42,6 +46,7 @@ public class LedgerService implements CommandLineRunner {
         this.ledgerTransactionRepository = ledgerTransactionRepository;
         this.walletRepository=walletRepository;
         this.walletTransactionRepository=walletTransactionRepository;
+        this.auditLogService=auditLogService;
     }
 
 
@@ -224,6 +229,12 @@ public class LedgerService implements CommandLineRunner {
 
         ReconciliationResponse response = new ReconciliationResponse();
 
+
+        User admin = (User) SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getPrincipal();
+
         List<WalletTransaction> walletTransactions = walletTransactionRepository.findAll();
 
         int totalChecked = 0;
@@ -358,8 +369,67 @@ public class LedgerService implements CommandLineRunner {
 
 
 
+        auditLogService.logAction(
+                admin.getId(),
+                "TRANSACTION_RECONCILIATION",
+                "Admin Performed Transaction Reconciliation",
+                null
+        );
+
+
         return response;
 
+    }
+
+
+
+    @Transactional
+    public void recordMerchantSettlement(
+            WalletTransaction walletTransaction,
+            Wallet merchantWallet) {
+
+        LedgerAccount merchantAccount = ledgerAccountRepository
+                .findByWalletId(merchantWallet.getId())
+                .orElseThrow(() ->
+                        new RuntimeException("Merchant ledger account not found"));
+
+        LedgerAccount platformAccount = ledgerAccountRepository
+                .findByAccountNumber("PLATFORM-001")
+                .orElseThrow(() ->
+                        new RuntimeException("Platform ledger account not found"));
+
+        // Create exactly ONE LedgerTransaction
+        LedgerTransaction ledgerTransaction = new LedgerTransaction();
+
+        ledgerTransaction.setWalletTransaction(walletTransaction);
+        ledgerTransaction.setReferenceNumber(walletTransaction.getReferenceNumber());
+        ledgerTransaction.setTransactionType(walletTransaction.getTransactionType());
+        ledgerTransaction.setStatus("POSTED");
+        ledgerTransaction.setTotalAmount(walletTransaction.getAmount());
+
+        ledgerTransactionRepository.save(ledgerTransaction);
+
+        // Debit Merchant Wallet Liability
+        LedgerEntry debitEntry = new LedgerEntry();
+
+        debitEntry.setLedgerTransaction(ledgerTransaction);
+        debitEntry.setLedgerAccount(merchantAccount);
+        debitEntry.setEntryType(LedgerEntryType.DEBIT);
+        debitEntry.setAmount(walletTransaction.getAmount());
+        debitEntry.setCurrency(walletTransaction.getCurrency());
+
+        ledgerEntryRepository.save(debitEntry);
+
+        // Credit Platform Funding Asset
+        LedgerEntry creditEntry = new LedgerEntry();
+
+        creditEntry.setLedgerTransaction(ledgerTransaction);
+        creditEntry.setLedgerAccount(platformAccount);
+        creditEntry.setEntryType(LedgerEntryType.CREDIT);
+        creditEntry.setAmount(walletTransaction.getAmount());
+        creditEntry.setCurrency(walletTransaction.getCurrency());
+
+        ledgerEntryRepository.save(creditEntry);
     }
 
 
