@@ -102,4 +102,18 @@ public interface WalletTransactionRepository extends JpaRepository<WalletTransac
             @Param("end") LocalDateTime end
     );
 
+
+    @Query("""
+    SELECT COUNT(t)
+    FROM WalletTransaction t
+    WHERE t.sender.id = :userId
+    AND t.status = 'SUCCESS'
+    AND t.transactionType IN ('WALLET_TRANSFER', 'MERCHANT_PAYMENT')
+    AND t.createdAt >= :startTime
+    """)
+    long countRecentOutgoingTransactions(
+            @Param("userId") Long userId,
+            @Param("startTime") LocalDateTime startTime
+    );
+
 }

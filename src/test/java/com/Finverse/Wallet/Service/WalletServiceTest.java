@@ -1,10 +1,13 @@
 package com.Finverse.Wallet.Service;
 
+import com.Finverse.Audit.Service.AuditLogService;
 import com.Finverse.Config.WalletLimitConfig;
 import com.Finverse.Exception.ResourceNotFoundException;
+import com.Finverse.Fraud.Service.FraudDetectionService;
 import com.Finverse.Ledger.Service.LedgerService;
 import com.Finverse.Merchant.Repository.MerchantRepository;
 import com.Finverse.Payment.Repository.WalletTransactionRepository;
+import com.Finverse.PaymentProvider.Service.MockPaymentProviderService;
 import com.Finverse.User.Repository.UserRepository;
 import com.Finverse.Wallet.Dto.WalletTransferResponse;
 import com.Finverse.Wallet.Repository.WalletRepository;
@@ -27,6 +30,7 @@ import com.Finverse.Wallet.Dto.WalletTransferRequest;
 import com.Finverse.Payment.Entity.WalletTransaction;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.*;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -60,6 +64,17 @@ public class WalletServiceTest {
 
     @Mock
     private WalletLimitConfig walletLimitConfig;
+
+
+    @Mock
+    private AuditLogService auditLogService;
+
+    @Mock
+    private MockPaymentProviderService mockPaymentProviderService;
+
+    @Mock
+    private FraudDetectionService fraudDetectionService;
+
 
 
 @InjectMocks
@@ -146,6 +161,18 @@ public class WalletServiceTest {
 
         verify(walletTransactionRepository, times(1))
                 .save(any(WalletTransaction.class));
+
+        verify(auditLogService).logAction(
+                eq(1L),
+                eq("WALLET_TRANSFER"),
+                eq("Wallet Transfer Successful"),
+                anyString()
+        );
+
+// Verify fraud detection rules were checked
+        verify(fraudDetectionService).checkRapidTransactions(1L);
+        verify(fraudDetectionService).checkRepeatedInsufficientBalanceAttempts(1L);
+        verify(fraudDetectionService).checkUnusualTransactionFrequency(1L);
 
         // 12. Verify ledger integration
         verify(ledgerService, times(1))
@@ -239,6 +266,13 @@ public class WalletServiceTest {
 
         // 11. Verify no transaction or ledger record was created
         verify(walletRepository, never()).save(any(Wallet.class));
+
+        // Verify insufficient balance attempt was recorded for fraud detection
+        verify(fraudDetectionService).recordInsufficientBalanceAttempt(1L);
+
+// No successful transaction should be created
+        verify(walletTransactionRepository, never())
+                .save(any(WalletTransaction.class));
 
         verify(walletTransactionRepository, never())
                 .save(any(WalletTransaction.class));
@@ -635,6 +669,9 @@ public class WalletServiceTest {
                 eq(1L), any(), any()))
                 .thenReturn(BigDecimal.ZERO);
 
+        when(mockPaymentProviderService.processPayment(any(BigDecimal.class)))
+                .thenReturn("PROVIDER-123");
+
         when(walletTransactionRepository.save(any(WalletTransaction.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -644,8 +681,24 @@ public class WalletServiceTest {
         assertEquals(new BigDecimal("6000"), wallet.getBalance());
 
         verify(walletRepository).save(wallet);
+
+
+
+
+
         verify(walletTransactionRepository).save(any(WalletTransaction.class));
         verify(ledgerService).recordWalletTopUp(any(WalletTransaction.class), eq(wallet));
+
+
+        // Verify mock payment provider was called
+        verify(mockPaymentProviderService)
+                .processPayment(new BigDecimal("1000"));
+        verify(auditLogService).logAction(
+                eq(1L),
+                eq("WALLET_TOP_UP"),
+                eq("Wallet Top-Up Successful"),
+                anyString()
+        );
 
         SecurityContextHolder.clearContext();
     }
@@ -823,6 +876,18 @@ public class WalletServiceTest {
                 eq(customerWallet),
                 eq(merchantWallet)
         );
+
+        // Verify audit logging
+        verify(auditLogService).logAction(
+                eq(1L),
+                eq("MERCHANT_PAYMENT"),
+                eq("MERCHANT PAYMENT Successful"),
+                anyString()
+        );
+// Verify fraud detection rules were checked
+        verify(fraudDetectionService).checkRapidTransactions(1L);
+        verify(fraudDetectionService).checkRepeatedInsufficientBalanceAttempts(1L);
+        verify(fraudDetectionService).checkUnusualTransactionFrequency(1L);
 
         SecurityContextHolder.clearContext();
     }
@@ -1468,6 +1533,13 @@ public class WalletServiceTest {
         verify(walletTransactionRepository, never())
                 .save(any(WalletTransaction.class));
 
+        // Verify insufficient balance attempt was recorded
+        verify(fraudDetectionService).recordInsufficientBalanceAttempt(1L);
+
+// No successful transaction should be created
+        verify(walletTransactionRepository, never())
+                .save(any(WalletTransaction.class));
+
         SecurityContextHolder.clearContext();
     }
 
@@ -1568,6 +1640,7 @@ public class WalletServiceTest {
         sentTransaction.setCurrency("INR");
         sentTransaction.setStatus("SUCCESS");
         sentTransaction.setTransactionType("MERCHANT_PAYMENT");
+        sentTransaction.setSender(user);
         sentTransaction.setCreatedAt(LocalDateTime.of(2026, 12, 28, 10, 0));
 
         // Received top-up
@@ -1577,6 +1650,7 @@ public class WalletServiceTest {
         topUpTransaction.setCurrency("INR");
         topUpTransaction.setStatus("SUCCESS");
         topUpTransaction.setTransactionType("WALLET_TOP_UP");
+        topUpTransaction.setRecipient(user);
         topUpTransaction.setCreatedAt(LocalDateTime.of(2026, 12, 29, 10, 0));
 
         // Received wallet transfer
@@ -1587,42 +1661,109 @@ public class WalletServiceTest {
         receivedTransaction.setCurrency("INR");
         receivedTransaction.setStatus("SUCCESS");
         receivedTransaction.setTransactionType("WALLET_TRANSFER");
+        receivedTransaction.setRecipient(user);
         receivedTransaction.setCreatedAt(LocalDateTime.of(2026, 12, 27, 10, 0));
 
         Merchant merchant = new Merchant();
         merchant.setBusinessEmail("payments@abcstore.com");
 
-        when(walletTransactionRepository.findBySenderId(1L))
-                .thenReturn(List.of(sentTransaction));
-
-        when(walletTransactionRepository.findByRecipientId(1L))
-                .thenReturn(List.of(topUpTransaction, receivedTransaction));
+        when(walletTransactionRepository.findUserTransactions(
+                eq(1L), any(Pageable.class)
+        )).thenReturn(new PageImpl<>(
+                List.of(topUpTransaction, sentTransaction, receivedTransaction)
+        ));
 
         when(merchantRepository.findByUserId(2L))
                 .thenReturn(Optional.of(merchant));
 
-        List<TransactionHistoryResponse> response =
-                walletService.getMyTransactionHistory();
+        Page<TransactionHistoryResponse> response =
+                walletService.getMyTransactionHistory(
+                        PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, "createdAt"))
+                );
+        assertEquals(3, response.getContent().size());
 
-        assertEquals(3, response.size());
+// Newest transaction should be first
+        assertEquals("TXN-2",
+                response.getContent().get(0).getReferenceNumber());
 
-        // Newest transaction should be first
-        assertEquals("TXN-2", response.get(0).getReferenceNumber());
-
-        // Merchant payment should show merchant business email
+// Merchant payment should show merchant business email
         assertEquals("payments@abcstore.com",
-                response.get(1).getOtherPartyEmail());
+                response.getContent().get(1).getOtherPartyEmail());
 
-        // Top-up should show Finverse Platform
+// Top-up should show Finverse Platform
         assertEquals("Finverse Platform",
-                response.get(0).getOtherPartyEmail());
+                response.getContent().get(0).getOtherPartyEmail());
 
-        // Received transfer should show sender email
+// Received transfer should show sender email
         assertEquals("another@gmail.com",
-                response.get(2).getOtherPartyEmail());
+                response.getContent().get(2).getOtherPartyEmail());
 
-        verify(walletTransactionRepository).findBySenderId(1L);
-        verify(walletTransactionRepository).findByRecipientId(1L);
+        verify(walletTransactionRepository)
+                .findUserTransactions(eq(1L), any(Pageable.class));
+        SecurityContextHolder.clearContext();
+    }
+
+
+
+    @Test
+    void topUpWallet_PaymentProviderFailure() {
+
+        User user = new User();
+        user.setId(1L);
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(user, null)
+        );
+
+        Wallet wallet = new Wallet();
+        wallet.setBalance(new BigDecimal("5000"));
+        wallet.setCurrency("INR");
+        wallet.setStatus("ACTIVE");
+
+        WalletTopUpRequest request = new WalletTopUpRequest();
+        request.setAmount(new BigDecimal("1000"));
+
+        when(walletLimitConfig.getPerTransaction())
+                .thenReturn(new BigDecimal("50000"));
+
+        when(walletLimitConfig.getDailyTopUp())
+                .thenReturn(new BigDecimal("100000"));
+
+        when(walletLimitConfig.getMaxBalance())
+                .thenReturn(new BigDecimal("500000"));
+
+        when(walletRepository.findByUserIdForUpdate(1L))
+                .thenReturn(Optional.of(wallet));
+
+        when(walletTransactionRepository.getTotalDailyTopUps(
+                eq(1L), any(), any()))
+                .thenReturn(BigDecimal.ZERO);
+
+        when(mockPaymentProviderService.processPayment(any(BigDecimal.class)))
+                .thenReturn(null);
+
+        BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> walletService.topUpWallet(request)
+        );
+
+        assertEquals(
+                "Payment provider rejected the payment",
+                exception.getMessage()
+        );
+
+        // Wallet balance must remain unchanged
+        assertEquals(new BigDecimal("5000"), wallet.getBalance());
+
+        // No wallet or transaction changes
+        verify(walletRepository, never()).save(any(Wallet.class));
+
+        verify(walletTransactionRepository, never())
+                .save(any(WalletTransaction.class));
+
+        // No ledger entry
+        verify(ledgerService, never())
+                .recordWalletTopUp(any(WalletTransaction.class), any(Wallet.class));
 
         SecurityContextHolder.clearContext();
     }

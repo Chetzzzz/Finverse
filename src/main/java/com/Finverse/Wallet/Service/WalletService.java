@@ -4,6 +4,7 @@ import com.Finverse.Audit.Service.AuditLogService;
 import com.Finverse.Config.WalletLimitConfig;
 import com.Finverse.Exception.BusinessException;
 import com.Finverse.Exception.ResourceNotFoundException;
+import com.Finverse.Fraud.Service.FraudDetectionService;
 import com.Finverse.Ledger.Service.LedgerService;
 import com.Finverse.Merchant.Dto.MerchantPaymentRequest;
 import com.Finverse.Merchant.Dto.MerchantPaymentResponse;
@@ -41,12 +42,12 @@ public class WalletService {
     private final WalletLimitConfig walletLimitConfig;
     private final AuditLogService auditLogService;
     private final MockPaymentProviderService mockPaymentProviderService;
-
+    private final FraudDetectionService fraudDetectionService;
 
     public WalletService(WalletRepository walletRepository, UserRepository userRepository,
                          WalletTransactionRepository walletTransactionRepository, MerchantRepository merchantRepository,
                          LedgerService ledgerService, WalletLimitConfig walletLimitConfig, AuditLogService auditLogService,
-                         MockPaymentProviderService mockPaymentProviderService){
+                         MockPaymentProviderService mockPaymentProviderService, FraudDetectionService fraudDetectionService){
 
 
         this.walletRepository=walletRepository;
@@ -57,6 +58,7 @@ public class WalletService {
         this.walletLimitConfig=walletLimitConfig;
         this.auditLogService=auditLogService;
         this.mockPaymentProviderService=mockPaymentProviderService;
+        this.fraudDetectionService=fraudDetectionService;
     }
 
 
@@ -136,9 +138,19 @@ public class WalletService {
             validateDailyOutgoingLimit(sender.getId(), request.getAmount());
 
 
-        if (senderWallet.getBalance().compareTo(request.getAmount()) < 0){
-            throw new BusinessException("Insufficient wallet balance");
-        }
+            fraudDetectionService.checkRapidTransactions(sender.getId());
+            fraudDetectionService.checkRepeatedInsufficientBalanceAttempts(sender.getId());
+            fraudDetectionService.checkUnusualTransactionFrequency(sender.getId());
+
+
+
+            if (senderWallet.getBalance().compareTo(request.getAmount()) < 0) {
+
+                fraudDetectionService.recordInsufficientBalanceAttempt(sender.getId());
+
+                throw new BusinessException("Insufficient wallet balance");
+            }
+
 
         if (! senderWallet.getCurrency().equals(recipientWallet.getCurrency())){
             throw new BusinessException("Currency mismatch");
@@ -207,7 +219,8 @@ public class WalletService {
 
         for (WalletTransaction transaction : transactionPage.getContent()){
 
-            boolean isSent = transaction.getSender().getId().equals(user.getId());
+            boolean isSent = transaction.getSender() != null &&
+                    transaction.getSender().getId().equals(user.getId());
 
             String otherParty;
 
@@ -489,12 +502,21 @@ public class WalletService {
                 throw new BusinessException("One or both wallets are inactive");
             }
 
+            fraudDetectionService.checkRapidTransactions(customer.getId());
+
+            fraudDetectionService.checkRepeatedInsufficientBalanceAttempts(customer.getId());
+
+            fraudDetectionService.checkUnusualTransactionFrequency(customer.getId());
+
             validateMaximumWalletBalance(merchantWallet, request.getAmount());
 
             validateDailyOutgoingLimit(customer.getId(), request.getAmount());
 
 
-            if (customerWallet.getBalance().compareTo(request.getAmount()) < 0){
+            if (customerWallet.getBalance().compareTo(request.getAmount()) < 0) {
+
+                fraudDetectionService.recordInsufficientBalanceAttempt(customer.getId());
+
                 throw new BusinessException("Insufficient wallet balance");
             }
 
