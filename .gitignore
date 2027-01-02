@@ -1,37 +1,61 @@
-HELP.md
-target/
-.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
+# =================================
+# JAVA / SPRING BOOT BACKEND
+# =================================
 
-### STS ###
-.apt_generated
-.classpath
-.factorypath
-.project
-.settings
-.springBeans
-.sts4-cache
+Finverse-Backend/target/
+!Finverse-Backend/src/main/**/target/
+!Finverse-Backend/src/test/**/target/
 
-### IntelliJ IDEA ###
-.idea
+Finverse-Backend/.mvn/wrapper/maven-wrapper.jar
+
+Finverse-Backend/.apt_generated/
+Finverse-Backend/.classpath
+Finverse-Backend/.factorypath
+Finverse-Backend/.project
+Finverse-Backend/.settings/
+Finverse-Backend/.springBeans
+Finverse-Backend/.sts4-cache/
+
+# IntelliJ IDEA
+.idea/
 *.iws
 *.iml
 *.ipr
 
-### NetBeans ###
-/nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
+# NetBeans
+nbproject/private/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
 
-### VS Code ###
+# =================================
+# ANGULAR / NODE
+# =================================
+
+Finverse-Frontend/node_modules/
+Finverse-Frontend/dist/
+Finverse-Frontend/.angular/
+Finverse-Frontend/coverage/
+
+# VS Code
 .vscode/
 
+# =================================
+# APPLICATION SECRETS
+# =================================
 
-# Application secrets
-src/main/resources/application.properties
+Finverse-Backend/src/main/resources/application.properties
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# =================================
+# GENERAL
+# =================================
+
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,1876 @@
+<main
+  class="landing-page"
+
+  [class.cinematic-mode]="cinematicMode"
+
+  [class.theme-sunrise]="cinematicMode && scrollProgress >= 0 && scrollProgress < 0.25"
+  [class.theme-daylight]="cinematicMode && scrollProgress >= 0.25 && scrollProgress < 0.5"
+  [class.theme-sunset]="cinematicMode && scrollProgress >= 0.5 && scrollProgress < 0.75"
+  [class.theme-night]="cinematicMode && scrollProgress >= 0.75"
+>
+
+  <!-- Cinematic background -->
+  <div class="sky-background" aria-hidden="true">
+
+    <div class="sky-layer sky-sunrise"></div>
+    <div class="sky-layer sky-daylight"></div>
+    <div class="sky-layer sky-sunset"></div>
+    <div class="sky-layer sky-night"></div>
+
+    <div class="sky-overlay"></div>
+
+  </div>
+
+  <!-- Original background effects -->
+  <div class="background-effects">
+
+    <div class="gradient-orb orb-one"></div>
+    <div class="gradient-orb orb-two"></div>
+    <div class="grid-overlay"></div>
+
+  </div>
+  <!-- Navigation -->
+ <nav class="navbar">
+
+  <a class="brand" routerLink="/">
+    <span class="brand-icon">F</span>
+    <span>Finverse<span class="brand-dot">.</span></span>
+  </a>
+
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#experience">Experience</a>
+    <a href="#about">About</a>
+  </div>
+
+  <div class="nav-actions">
+
+    <button
+      class="cinematic-toggle"
+      type="button"
+      (click)="toggleCinematicMode()"
+      [attr.aria-pressed]="cinematicMode"
+    >
+      <span class="toggle-icon">
+        {{ cinematicMode ? '☀' : '✦' }}
+      </span>
+
+      <span>
+        {{ cinematicMode ? 'Exit Atmosphere' : 'Explore Atmosphere' }}
+      </span>
+
+      <span
+        class="toggle-indicator"
+        [class.active]="cinematicMode"
+      ></span>
+    </button>
+
+    <a class="login-link" href="#">Log in</a>
+
+    <button class="nav-cta">
+      Get Started <span>↗</span>
+    </button>
+
+  </div>
+
+</nav>
+
+   <!-- HERO SECTION  -->
+
+<section class="hero-section">
+
+  <div class="hero-content">
+
+    <div class="announcement">
+      <span class="announcement-dot"></span>
+      THE FUTURE OF MONEY IS HERE
+      <span class="announcement-arrow">↗</span>
+    </div>
+
+    <h1>
+      Money moves.<br>
+      <span class="gradient-text">Possibilities</span><br>
+      multiply.
+    </h1>
+
+    <p class="hero-description">
+      Your money deserves more than a traditional bank.
+      Experience a smarter way to manage, move and grow
+      your finances with Finverse.
+    </p>
+
+    <div class="hero-buttons">
+      <button class="primary-button">
+        Explore Finverse <span>↗</span>
+      </button>
+
+      <button class="secondary-button">
+        <span class="play-icon">▶</span>
+        Discover more
+      </button>
+    </div>
+
+    <div class="hero-trust">
+      <div class="trust-avatars">
+        <span>C</span>
+        <span>A</span>
+        <span>R</span>
+        <span>+</span>
+      </div>
+
+      <div>
+        <strong>Built for modern finance</strong>
+        <small>One platform. Endless possibilities.</small>
+      </div>
+    </div>
+
+  </div>
+
+
+  <!-- Interactive wallet card -->
+  <div class="hero-visual">
+
+  <div class="orbit orbit-one"></div>
+  <div class="orbit orbit-two"></div>
+  <div class="orbit orbit-three"></div>
+  <div class="orbit orbit-four"></div>
+  <div class="orbit orbit-five"></div>
+
+   
+<div class="orbit-particles" aria-hidden="true">
+
+  <span class="orbit-particle particle-one"></span>
+  <span class="orbit-particle particle-two"></span>
+  <span class="orbit-particle particle-three"></span>
+  <span class="orbit-particle particle-four"></span>
+  <span class="orbit-particle particle-five"></span>
+  <span class="orbit-particle particle-six"></span>
+  <span class="orbit-particle particle-seven"></span>
+  <span class="orbit-particle particle-eight"></span>
+
+</div>
+
+    <div class="floating-label label-top">
+      <span class="live-dot"></span>
+      Payments are live
+    </div>
+
+    <div
+  class="wallet-card"
+  [class.card-spinning]="isCardSpinning"
+  (click)="spinCard()"
+  role="button"
+  tabindex="0"
+  aria-label="Spin Finverse wallet card"
+  (keydown.enter)="spinCard()"
+  (keydown.space)="spinCard(); $event.preventDefault()"
+  (animationend)="onCardSpinEnd($event)"
+>
+
+      <div class="card-top">
+        <div class="card-brand">
+          <span class="card-logo">F</span>
+          <span>finverse</span>
+        </div>
+
+        <span class="card-chip">✳</span>
+      </div>
+
+      <div class="card-balance-label">TOTAL BALANCE</div>
+
+      <div class="card-balance">
+        ₹ <span>2,45,680</span><sup>.50</sup>
+      </div>
+
+      <div class="card-bottom">
+        <div>
+          <small>ACCOUNT HOLDER</small>
+          <strong>YOUR NAME</strong>
+        </div>
+
+        <div class="card-network">
+          <span></span><span></span>
+        </div>
+      </div>
+
+      <div class="card-decoration"></div>
+
+    </div>
+
+
+    <!-- Floating transaction -->
+    <div class="floating-label transaction-label">
+
+      <div class="transaction-icon">↗</div>
+
+      <div class="transaction-info">
+        <strong>Payment received</strong>
+        <small>Just now</small>
+      </div>
+
+      <strong class="transaction-amount">+₹4,500</strong>
+
+    </div>
+
+
+    <!-- Floating statistics -->
+    <div class="floating-label growth-label">
+      <div class="growth-icon">↗</div>
+
+      <div>
+        <small>SMARTER FINANCES</small>
+        <strong>All in one place</strong>
+      </div>
+    </div>
+
+  </div>
+
+</section>
+
+
+<!-- FINANCIAL TICKER -->
+<section class="financial-ticker">
+
+  <div class="ticker-heading">
+    <span class="ticker-live-dot"></span>
+    FINVERSE NETWORK
+    <span class="ticker-live-label">LIVE</span>
+  </div>
+
+  <div class="ticker-window">
+
+    <div class="ticker-track">
+
+      <!-- First set -->
+      <div class="ticker-item">
+        <span class="ticker-icon purple">↗</span>
+        <span class="ticker-name">WALLET TRANSFERS</span>
+        <strong>Instant</strong>
+        <span class="ticker-status">● ACTIVE</span>
+      </div>
+
+      <span class="ticker-separator">✳</span>
+
+      <div class="ticker-item">
+        <span class="ticker-icon green">₹</span>
+        <span class="ticker-name">DIGITAL PAYMENTS</span>
+        <strong>Seamless</strong>
+        <span class="ticker-status">● ACTIVE</span>
+      </div>
+
+      <span class="ticker-separator">✳</span>
+
+      <div class="ticker-item">
+        <span class="ticker-icon blue">⌘</span>
+        <span class="ticker-name">MERCHANT GATEWAY</span>
+        <strong>Connected</strong>
+        <span class="ticker-status">● ACTIVE</span>
+      </div>
+
+      <span class="ticker-separator">✳</span>
+
+      <div class="ticker-item">
+        <span class="ticker-icon pink">◈</span>
+        <span class="ticker-name">SMART SECURITY</span>
+        <strong>Protected</strong>
+        <span class="ticker-status">● ACTIVE</span>
+      </div>
+
+      <span class="ticker-separator">✳</span>
+
+      <!-- Duplicate set for seamless animation -->
+      <div class="ticker-item">
+        <span class="ticker-icon purple">↗</span>
+        <span class="ticker-name">WALLET TRANSFERS</span>
+        <strong>Instant</strong>
+        <span class="ticker-status">● ACTIVE</span>
+      </div>
+
+      <span class="ticker-separator">✳</span>
+
+      <div class="ticker-item">
+        <span class="ticker-icon green">₹</span>
+        <span class="ticker-name">DIGITAL PAYMENTS</span>
+        <strong>Seamless</strong>
+        <span class="ticker-status">● ACTIVE</span>
+      </div>
+
+      <span class="ticker-separator">✳</span>
+
+      <div class="ticker-item">
+        <span class="ticker-icon blue">⌘</span>
+        <span class="ticker-name">MERCHANT GATEWAY</span>
+        <strong>Connected</strong>
+        <span class="ticker-status">● ACTIVE</span>
+      </div>
+
+      <span class="ticker-separator">✳</span>
+
+      <div class="ticker-item">
+        <span class="ticker-icon pink">◈</span>
+        <span class="ticker-name">SMART SECURITY</span>
+        <strong>Protected</strong>
+        <span class="ticker-status">● ACTIVE</span>
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
+
+
+<!-- FINVERSE MONEY UNIVERSE -->
+<section class="money-universe" id="experience">
+
+  <!-- Atmospheric background -->
+  <div class="universe-atmosphere"></div>
+  <div class="universe-stars"></div>
+  <div class="universe-vignette"></div>
+
+  <!-- Section heading -->
+  <div class="universe-heading">
+    <span class="section-eyebrow">
+      <span class="eyebrow-dot"></span>
+      THE FINVERSE ECOSYSTEM
+    </span>
+
+    <h2>
+      Your money.<br>
+      <span>Without boundaries.</span>
+    </h2>
+
+    <p>
+      One intelligent ecosystem connecting every wallet,
+      payment and financial interaction.
+    </p>
+  </div>
+
+  <!-- Main 3D ecosystem -->
+  <div class="universe-scene"
+     (pointermove)="onSceneMouseMove($event)"
+     (pointerleave)="resetWalletTilt()">
+
+    <!-- Orbital environment -->
+    <div class="cosmic-core"></div>
+
+    <div class="cosmic-ring ring-one"></div>
+    <div class="cosmic-ring ring-two"></div>
+    <div class="cosmic-ring ring-three"></div>
+
+    <!-- SVG payment network -->
+    <svg class="universe-connections"
+         viewBox="0 0 1000 650"
+         preserveAspectRatio="xMidYMid meet">
+
+      <defs>
+        <linearGradient id="flowGradient">
+          <stop offset="0%" stop-color="#8665ff" stop-opacity="0"/>
+          <stop offset="50%" stop-color="#a58aff"/>
+          <stop offset="100%" stop-color="#54e4ff" stop-opacity="0"/>
+        </linearGradient>
+
+        <filter id="flowGlow">
+          <feGaussianBlur stdDeviation="4" result="blur"/>
+          <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+      </defs>
+
+      <!-- Customer to wallet -->
+      <path class="connection-path"
+            d="M 190 175 C 280 180, 320 300, 500 325"/>
+
+      <!-- Merchant to wallet -->
+      <path class="connection-path"
+            d="M 810 175 C 720 180, 680 300, 500 325"/>
+
+      <!-- Wallet to bank -->
+      <path class="connection-path"
+            d="M 500 420 C 500 490, 500 520, 500 565"/>
+
+      <!-- Additional orbital curves -->
+      <path class="ambient-path"
+            d="M 115 320 C 180 40, 820 40, 885 320"/>
+
+      <path class="ambient-path"
+            d="M 115 320 C 180 610, 820 610, 885 320"/>
+
+      <!-- Moving particles -->
+      <circle r="4" class="flow-particle">
+        <animateMotion dur="4s" repeatCount="indefinite"
+          path="M 190 175 C 280 180, 320 300, 500 325"/>
+      </circle>
+
+      <circle r="4" class="flow-particle cyan-particle">
+        <animateMotion dur="4.5s" repeatCount="indefinite"
+          path="M 810 175 C 720 180, 680 300, 500 325"/>
+      </circle>
+
+      <circle r="4" class="flow-particle">
+        <animateMotion dur="3.5s" repeatCount="indefinite"
+          path="M 500 420 C 500 490, 500 520, 500 565"/>
+      </circle>
+
+    </svg>
+
+    <!-- CUSTOMER NODE -->
+    <div class="ecosystem-node customer-node"
+     role="button"
+     tabindex="0"
+     [class.selected]="activeNode === 'customer'"
+     [attr.aria-pressed]="activeNode === 'customer'"
+     (click)="selectNode('customer')"
+     (keydown)="onNodeKeydown($event, 'customer')">
+      <div class="node-visual customer-visual">
+        <div class="node-orbit"></div>
+        <div class="node-symbol">
+          <svg viewBox="0 0 64 64">
+            <circle cx="32" cy="20" r="11"/>
+            <path d="M11 55 C11 40 20 33 32 33 C44 33 53 40 53 55"/>
+          </svg>
+        </div>
+        <span class="node-spark"></span>
+      </div>
+
+      <div class="node-caption">
+        <span>01 / PERSONAL</span>
+        <strong>Customers</strong>
+        <small>Move money freely</small>
+      </div>
+    </div>
+
+    <!-- MERCHANT NODE -->
+   <div class="ecosystem-node merchant-node"
+     role="button"
+     tabindex="0"
+     [class.selected]="activeNode === 'merchant'"
+     [attr.aria-pressed]="activeNode === 'merchant'"
+     (click)="selectNode('merchant')"
+     (keydown)="onNodeKeydown($event, 'merchant')">
+      <div class="node-visual merchant-visual">
+        <div class="node-orbit"></div>
+        <div class="node-symbol">
+          <svg viewBox="0 0 64 64">
+            <path d="M9 27 L15 10 H49 L55 27"/>
+            <path d="M12 27 V54 H52 V27"/>
+            <path d="M25 54 V38 H39 V54"/>
+            <path d="M9 27 C9 35 21 35 21 27 C21 35 32 35 32 27 C32 35 43 35 43 27 C43 35 55 35 55 27"/>
+          </svg>
+        </div>
+        <span class="node-spark"></span>
+      </div>
+
+      <div class="node-caption">
+        <span>02 / COMMERCE</span>
+        <strong>Merchants</strong>
+        <small>Accept payments instantly</small>
+      </div>
+    </div>
+
+   <!-- CENTRAL WALLET -->
+<div class="central-wallet">
+
+  <div class="wallet-energy"></div>
+
+  <div class="wallet-halo halo-one"></div>
+  <div class="wallet-halo halo-two"></div>
+
+  <!-- Interactive 3D Wallet -->
+  <div class="wallet-object"
+       [class.is-flipped]="walletFlipped"
+       [style.--wallet-rotate-x]="walletTiltX + 'deg'"
+       [style.--wallet-rotate-y]="walletTiltY + 'deg'"
+       role="button"
+       tabindex="0"
+       aria-label="Flip the Finverse wallet card"
+       (click)="toggleWalletFlip()"
+       (keydown)="onWalletKeydown($event)">
+
+    <!-- FRONT OF WALLET -->
+    <div class="wallet-face wallet-face-front">
+
+      <div class="wallet-object-top">
+        <div class="wallet-logo">
+          <span class="logo-mark">✦</span>
+          <span>finverse</span>
+        </div>
+
+        <span class="wallet-contactless">)))</span>
+      </div>
+
+      <div class="wallet-object-middle">
+        <span>YOUR FINANCIAL UNIVERSE</span>
+        <strong>One wallet.<br>Everything connected.</strong>
+      </div>
+
+      <div class="wallet-object-bottom">
+        <span>FINVERSE DIGITAL WALLET</span>
+        <span class="wallet-object-chip">✧</span>
+      </div>
+
+      <div class="wallet-reflection"></div>
+
+    </div>
+
+    <!-- BACK OF WALLET -->
+    <div class="wallet-face wallet-face-back">
+
+      <div class="wallet-back-top">
+        <span class="logo-mark">✦</span>
+        <span>FINVERSE SECURITY</span>
+      </div>
+
+      <div class="wallet-back-content">
+        <span>PROTECTION BUILT IN</span>
+        <strong>Your money moves.<br>Protection moves with it.</strong>
+        <p>Smart monitoring · Secure transactions</p>
+      </div>
+
+      <div class="wallet-back-bottom">
+        <span>TRUSTED FINANCIAL EXPERIENCES</span>
+        <span>✧</span>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Wallet caption -->
+  <div class="wallet-caption">
+    <span class="caption-dot"></span>
+    {{ walletFlipped ? 'SECURITY AT ITS CORE' : 'CLICK TO EXPLORE' }}
+  </div>
+
+</div>
+    <!-- BANK NODE -->
+   <div class="ecosystem-node bank-node"
+     role="button"
+     tabindex="0"
+     [class.selected]="activeNode === 'bank'"
+     [attr.aria-pressed]="activeNode === 'bank'"
+     (click)="selectNode('bank')"
+     (keydown)="onNodeKeydown($event, 'bank')">
+      <div class="node-visual bank-visual">
+        <div class="node-orbit"></div>
+        <div class="node-symbol">
+          <svg viewBox="0 0 64 64">
+            <path d="M7 23 L32 9 L57 23 Z"/>
+            <path d="M12 27 H52"/>
+            <path d="M16 27 V49 M27 27 V49 M37 27 V49 M48 27 V49"/>
+            <path d="M9 53 H55"/>
+          </svg>
+        </div>
+        <span class="node-spark"></span>
+      </div>
+
+      <div class="node-caption">
+        <span>03 / INFRASTRUCTURE</span>
+        <strong>Banking</strong>
+        <small>Secure settlements</small>
+      </div>
+    </div>
+
+    <!-- Floating data elements -->
+    <div class="universe-data data-left">
+      <span class="data-icon">↗</span>
+      <div>
+        <small>PAYMENT NETWORK</small>
+        <strong>Instant transfers</strong>
+      </div>
+    </div>
+
+    <div class="universe-data data-right">
+      <span class="data-icon">✦</span>
+      <div>
+        <small>SECURITY LAYER</small>
+        <strong>Protected transactions</strong>
+      </div>
+    </div>
+
+    <div class="universe-data data-bottom">
+      <span class="data-icon">⇄</span>
+      <div>
+        <small>CONNECTED FINANCE</small>
+        <strong>Seamless settlements</strong>
+      </div>
+    </div>
+
+<!-- INTERACTIVE NODE INFORMATION -->
+<div class="node-detail-panel"
+     [class.is-visible]="activeNode !== null"
+     [attr.aria-hidden]="activeNode === null">
+
+  <button class="detail-close"
+          type="button"
+          aria-label="Close information panel"
+          (click)="closeNodeDetails()">
+    ×
+  </button>
+
+  @if (activeNode === 'customer') {
+    <div class="detail-content">
+      <span>01 / PERSONAL FINANCE</span>
+      <h3>Your money, your control.</h3>
+      <p>Manage your wallet, transfer funds, track transactions and stay in control of your finances.</p>
+      <div class="detail-highlight">WALLETS · TRANSFERS · TRANSACTION HISTORY</div>
+    </div>
+  }
+
+  @else if (activeNode === 'merchant') {
+    <div class="detail-content">
+      <span>02 / MERCHANT COMMERCE</span>
+      <h3>Payments that move business.</h3>
+      <p>Accept digital payments, monitor revenue, manage refunds and track settlements.</p>
+      <div class="detail-highlight">PAYMENTS · REFUNDS · SETTLEMENTS</div>
+    </div>
+  }
+
+  @else if (activeNode === 'bank') {
+    <div class="detail-content">
+      <span>03 / BANKING INFRASTRUCTURE</span>
+      <h3>Connected to the banking layer.</h3>
+      <p>Support secure wallet operations and merchant payouts through the banking integration layer.</p>
+      <div class="detail-highlight">BANK ACCOUNTS · PAYOUTS · SETTLEMENTS</div>
+    </div>
+  }
+
+</div>
+
+  </div>
+
+
+
+
+  <!-- Bottom statement -->
+  <div class="universe-footer">
+    <div>
+      <span class="footer-live"></span>
+      A WORLD OF FINANCE, CONNECTED.
+    </div>
+
+    <span>BUILT AROUND YOU · POWERED BY FINVERSE</span>
+  </div>
+
+</section>
+
+
+
+<!-- FEATURE SHOWCASE -->
+<section class="features-section" id="features">
+
+  <div class="features-heading">
+    <span class="section-eyebrow">
+      <span class="eyebrow-dot"></span>
+      WHAT MAKES FINVERSE DIFFERENT
+    </span>
+
+    <h2>
+      More than a wallet.<br>
+      <span>Your entire financial world.</span>
+    </h2>
+
+    <p>
+      Everything you need to move, manage and monitor
+      money, brought together in one platform.
+    </p>
+  </div>
+
+  <div class="feature-showcase">
+
+  <!-- FEATURE NAVIGATION -->
+  <div class="feature-navigation">
+
+    <button type="button"
+            class="feature-nav-item"
+            [class.active]="activeFeature === 'wallet'"
+            (click)="selectFeature('wallet')">
+
+      <span class="feature-number">01</span>
+      <div>
+        <strong>Digital Wallet</strong>
+        <small>Your money, always within reach.</small>
+      </div>
+      <span class="feature-arrow">↗</span>
+    </button>
+
+    <button type="button"
+            class="feature-nav-item"
+            [class.active]="activeFeature === 'transfers'"
+            (click)="selectFeature('transfers')">
+
+      <span class="feature-number">02</span>
+      <div>
+        <strong>Instant Transfers</strong>
+        <small>Move money without the friction.</small>
+      </div>
+      <span class="feature-arrow">↗</span>
+    </button>
+
+    <button type="button"
+            class="feature-nav-item"
+            [class.active]="activeFeature === 'merchant'"
+            (click)="selectFeature('merchant')">
+
+      <span class="feature-number">03</span>
+      <div>
+        <strong>Merchant Gateway</strong>
+        <small>Payments built for growing business.</small>
+      </div>
+      <span class="feature-arrow">↗</span>
+    </button>
+
+    <button type="button"
+            class="feature-nav-item"
+            [class.active]="activeFeature === 'security'"
+            (click)="selectFeature('security')">
+
+      <span class="feature-number">04</span>
+      <div>
+        <strong>Smart Security</strong>
+        <small>Intelligence behind every transaction.</small>
+      </div>
+      <span class="feature-arrow">↗</span>
+    </button>
+
+  </div>
+
+
+  <!-- FEATURE VISUAL -->
+  <div class="feature-visual">
+
+    <div class="feature-visual-glow"></div>
+
+
+    <!-- 01: DIGITAL WALLET -->
+    @if (activeFeature === 'wallet') {
+<div
+  class="feature-wallet-preview"
+  [class.wallet-flipped]="featureWalletFlipped"
+  [style.--tilt-x]="featureWalletTiltX + 'deg'"
+  [style.--tilt-y]="featureWalletTiltY + 'deg'"
+  (click)="toggleFeatureWalletFlip()"
+  (pointermove)="onFeatureWalletMove($event)"
+  (pointerleave)="resetFeatureWalletTilt()"
+  role="button"
+  tabindex="0"
+  aria-label="Flip digital wallet card"
+  (keydown.enter)="toggleFeatureWalletFlip()"
+  (keydown.space)="toggleFeatureWalletFlip(); $event.preventDefault()"
+>
+  <div class="feature-wallet-inner">
+
+    <!-- FRONT: WALLET BALANCE -->
+    <div class="feature-wallet-face feature-wallet-front">
+
+      <div class="preview-top">
+        <span>finverse</span>
+        <span class="preview-menu">•••</span>
+      </div>
+
+      <span class="preview-label">SAMPLE WALLET BALANCE</span>
+
+      <div class="preview-balance">
+        ₹ 2,45,680<span>.50</span>
+      </div>
+
+      <div class="preview-balance-change">
+        <span>↗</span> Your wallet at a glance
+      </div>
+
+      <div class="preview-card-bottom">
+        <div>
+          <small>WALLET STATUS</small>
+          <strong><span></span> Active</strong>
+        </div>
+
+        <div class="preview-card-icon">✦</div>
+      </div>
+
+    </div>
+
+    <!-- BACK: CARD DETAILS -->
+    <div class="feature-wallet-face feature-wallet-back">
+
+      <div class="back-card-top">
+        <span>finverse</span>
+        <span>✦</span>
+      </div>
+
+      <div class="back-card-chip">✳</div>
+
+      <div class="back-card-number">
+        •••• &nbsp; •••• &nbsp; •••• &nbsp; 2846
+      </div>
+
+      <div class="back-card-bottom">
+        <div>
+          <small>ACCOUNT TYPE</small>
+          <strong>Digital Wallet</strong>
+        </div>
+
+        <span class="back-card-status">
+          <span></span> PROTECTED
+        </span>
+      </div>
+
+      <div class="back-card-caption">
+        Your money. Your control.
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+      <div class="feature-activity-panel">
+
+        <div class="activity-heading">
+          <strong>Recent activity</strong>
+          <span>•••</span>
+        </div>
+
+        <div class="activity-row">
+          <div class="activity-icon received">↙</div>
+          <div class="activity-details">
+            <strong>Money received</strong>
+            <small>Wallet transfer</small>
+          </div>
+          <strong class="activity-positive">+ ₹2,500</strong>
+        </div>
+
+        <div class="activity-row">
+          <div class="activity-icon payment">↗</div>
+          <div class="activity-details">
+            <strong>Merchant payment</strong>
+            <small>Digital purchase</small>
+          </div>
+          <strong class="activity-negative">− ₹850</strong>
+        </div>
+
+        <div class="activity-row">
+          <div class="activity-icon received">↙</div>
+          <div class="activity-details">
+            <strong>Money received</strong>
+            <small>Wallet transfer</small>
+          </div>
+          <strong class="activity-positive">+ ₹1,200</strong>
+        </div>
+
+      </div>
+
+      <div class="feature-security-badge">
+        <span class="security-check">✓</span>
+        <div>
+          <strong>Secure by design</strong>
+          <small>Intelligent protection</small>
+        </div>
+      </div>
+
+    }
+
+
+    <!-- 02: INSTANT TRANSFERS -->
+    @else if (activeFeature === 'transfers') {
+
+      <div class="transfer-experience">
+
+        <div class="experience-label">
+          <span class="experience-live-dot"></span>
+          TRANSFER EXPERIENCE
+        </div>
+
+        <h3>Money moves.<br><span>Instantly.</span></h3>
+
+        <div class="transfer-route">
+
+          <div class="transfer-person">
+            <div class="transfer-avatar sender-avatar">C</div>
+            <strong>You</strong>
+            <small>Sender</small>
+          </div>
+
+          <div class="transfer-journey">
+            <div class="journey-line"></div>
+            <div class="journey-particle"></div>
+            <div class="journey-icon">↗</div>
+            <span>SECURE TRANSFER</span>
+          </div>
+
+          <div class="transfer-person">
+            <div class="transfer-avatar receiver-avatar">R</div>
+            <strong>Recipient</strong>
+            <small>Receiver</small>
+          </div>
+
+        </div>
+
+        <div class="transfer-amount-card">
+
+          <span>ILLUSTRATIVE TRANSFER</span>
+
+          <strong>₹ 2,500.00</strong>
+
+          <div class="transfer-complete">
+            <span>✓</span>
+            Transfer completed
+          </div>
+
+          <small>Fast. Seamless. Secure.</small>
+
+        </div>
+
+      </div>
+
+    }
+
+
+    <!-- 03: MERCHANT GATEWAY -->
+    @else if (activeFeature === 'merchant') {
+
+      <div class="merchant-dashboard-preview">
+
+        <div class="merchant-preview-header">
+          <div>
+            <span>MERCHANT COMMAND CENTRE</span>
+            <h3>Business at a glance.</h3>
+          </div>
+
+          <span class="merchant-demo-badge">SAMPLE VIEW</span>
+        </div>
+
+        <div class="merchant-revenue-card">
+
+          <span>ILLUSTRATIVE REVENUE</span>
+          <strong>₹ 84,650</strong>
+
+          <div class="merchant-revenue-caption">
+            <span>↗</span>
+            Payment activity overview
+          </div>
+
+        </div>
+
+        <div class="merchant-chart-card">
+
+          <div class="merchant-chart-heading">
+            <strong>Payment activity</strong>
+            <span>DEMO DATA</span>
+          </div>
+
+          <div class="merchant-chart">
+            <div class="merchant-bar" style="--bar-height: 35%"></div>
+            <div class="merchant-bar" style="--bar-height: 55%"></div>
+            <div class="merchant-bar" style="--bar-height: 43%"></div>
+            <div class="merchant-bar" style="--bar-height: 75%"></div>
+            <div class="merchant-bar" style="--bar-height: 58%"></div>
+            <div class="merchant-bar" style="--bar-height: 90%"></div>
+            <div class="merchant-bar" style="--bar-height: 68%"></div>
+          </div>
+
+          <div class="merchant-chart-labels">
+            <span>MON</span>
+            <span>TUE</span>
+            <span>WED</span>
+            <span>THU</span>
+            <span>FRI</span>
+            <span>SAT</span>
+            <span>SUN</span>
+          </div>
+
+        </div>
+
+        <div class="merchant-bottom-items">
+
+          <div>
+            <span class="merchant-item-icon">✓</span>
+            <div>
+              <small>PAYMENTS</small>
+              <strong>Track collections</strong>
+            </div>
+          </div>
+
+          <div>
+            <span class="merchant-item-icon">⇄</span>
+            <div>
+              <small>SETTLEMENTS</small>
+              <strong>Manage payouts</strong>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    }
+
+
+    <!-- 04: SMART SECURITY -->
+    @else if (activeFeature === 'security') {
+
+      <div class="security-experience">
+
+        <div class="security-experience-heading">
+          <span>FINVERSE SECURITY LAYER</span>
+          <h3>Protection at<br><strong>every layer.</strong></h3>
+          <p>Security built into the financial experience.</p>
+        </div>
+
+        <div class="security-visual">
+
+          <div class="security-radar radar-one"></div>
+          <div class="security-radar radar-two"></div>
+
+          <div class="security-shield">
+            <svg viewBox="0 0 100 110">
+              <path d="M50 5 L89 20 V48 C89 75 71 95 50 105 C29 95 11 75 11 48 V20 Z"/>
+              <path d="M33 53 L45 65 L69 39"/>
+            </svg>
+          </div>
+
+          <div class="security-orbit-dot"></div>
+
+        </div>
+
+        <div class="security-protection-list">
+
+          <div>
+            <span class="protection-icon">✓</span>
+            <div>
+              <strong>Transaction monitoring</strong>
+              <small>Activity checked against security rules</small>
+            </div>
+            <span class="protection-status">ACTIVE</span>
+          </div>
+
+          <div>
+            <span class="protection-icon">⌁</span>
+            <div>
+              <strong>Risk detection</strong>
+              <small>Rule-based suspicious activity detection</small>
+            </div>
+            <span class="protection-status">ACTIVE</span>
+          </div>
+
+          <div>
+            <span class="protection-icon">◇</span>
+            <div>
+              <strong>Account protection</strong>
+              <small>Controlled access to financial operations</small>
+            </div>
+            <span class="protection-status">ACTIVE</span>
+          </div>
+
+        </div>
+
+      </div>
+
+    }
+
+
+    <!-- Decorative elements -->
+    <div class="feature-orbit feature-orbit-one"></div>
+    <div class="feature-orbit feature-orbit-two"></div>
+
+  </div>
+
+</div>
+
+  <div class="features-bottom-line">
+    <span>DESIGNED AROUND YOUR FINANCIAL LIFE</span>
+    <span>ONE PLATFORM. ENDLESS POSSIBILITIES. ↗</span>
+  </div>
+
+</section>
+
+
+
+<!-- TRANSACTION TIMELINE -->
+<section class="transaction-section" id="transactions">
+
+  <div class="transaction-heading">
+    <span class="section-eyebrow">
+      <span class="eyebrow-dot"></span>
+      EVERY MOVE MATTERS
+    </span>
+
+    <h2>
+      Every transaction.<br>
+      <span>One clear picture.</span>
+    </h2>
+
+    <p>
+      Follow the journey of your money with a transparent
+      record of every financial interaction.
+    </p>
+  </div>
+
+  <div class="transaction-experience">
+
+    <!-- LEFT INTRODUCTION -->
+    <div class="transaction-intro">
+
+      <span class="timeline-kicker">YOUR MONEY. YOUR HISTORY.</span>
+
+      <h3>
+        Nothing gets<br>
+        <span>lost in motion.</span>
+      </h3>
+
+      <p>
+        From wallet transfers to merchant payments,
+        every successful transaction has a traceable
+        history.
+      </p>
+
+      <div class="timeline-highlights">
+
+        <div>
+          <span class="highlight-icon">↗</span>
+          <div>
+            <strong>Clear transaction records</strong>
+            <small>Know where your money moves.</small>
+          </div>
+        </div>
+
+        <div>
+          <span class="highlight-icon">✓</span>
+          <div>
+            <strong>Track payment status</strong>
+            <small>See transaction outcomes.</small>
+          </div>
+        </div>
+
+        <div>
+          <span class="highlight-icon">⌁</span>
+          <div>
+            <strong>Traceable activity</strong>
+            <small>Keep your financial history organised.</small>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- RIGHT TIMELINE -->
+    <div class="transaction-timeline">
+
+      <div class="timeline-topline">
+        <div>
+          <span class="timeline-live-dot"></span>
+          <strong>TRANSACTION STREAM</strong>
+        </div>
+
+        <span class="timeline-demo-label">ILLUSTRATIVE DATA</span>
+      </div>
+
+
+      <!-- TIMELINE ENTRY 1 -->
+      <div class="timeline-entry"
+           [class.expanded]="expandedTransaction === 1">
+
+        <div class="timeline-rail">
+          <span class="timeline-node incoming-node">↓</span>
+          <span class="timeline-connector"></span>
+        </div>
+
+        <div class="timeline-entry-content">
+
+          <button type="button"
+                  class="timeline-entry-button"
+                  [attr.aria-expanded]="expandedTransaction === 1"
+                  (click)="toggleTransaction(1)">
+
+            <div class="timeline-entry-main">
+
+              <div class="transaction-type-icon incoming-icon">↙</div>
+
+              <div class="transaction-description">
+                <strong>Money received</strong>
+                <small>Wallet transfer · Today</small>
+              </div>
+
+            </div>
+
+            <div class="transaction-entry-amount">
+              <strong class="amount-incoming">+ ₹2,500.00</strong>
+              <span class="transaction-success">✓ Successful</span>
+            </div>
+
+            <span class="timeline-expand-icon">
+              {{ expandedTransaction === 1 ? '−' : '+' }}
+            </span>
+
+          </button>
+
+          @if (expandedTransaction === 1) {
+            <div class="timeline-detail">
+
+              <div>
+                <span>TRANSACTION TYPE</span>
+                <strong>Wallet transfer</strong>
+              </div>
+
+              <div>
+                <span>STATUS</span>
+                <strong class="detail-success">Successful</strong>
+              </div>
+
+              <div>
+                <span>REFERENCE</span>
+                <strong>DEMO-TXN-001</strong>
+              </div>
+
+            </div>
+          }
+
+        </div>
+
+      </div>
+
+
+      <!-- TIMELINE ENTRY 2 -->
+      <div class="timeline-entry"
+           [class.expanded]="expandedTransaction === 2">
+
+        <div class="timeline-rail">
+          <span class="timeline-node payment-node">↗</span>
+          <span class="timeline-connector"></span>
+        </div>
+
+        <div class="timeline-entry-content">
+
+          <button type="button"
+                  class="timeline-entry-button"
+                  [attr.aria-expanded]="expandedTransaction === 2"
+                  (click)="toggleTransaction(2)">
+
+            <div class="timeline-entry-main">
+
+              <div class="transaction-type-icon payment-icon">↗</div>
+
+              <div class="transaction-description">
+                <strong>Merchant payment</strong>
+                <small>Digital purchase · Today</small>
+              </div>
+
+            </div>
+
+            <div class="transaction-entry-amount">
+              <strong class="amount-outgoing">− ₹850.00</strong>
+              <span class="transaction-success">✓ Successful</span>
+            </div>
+
+            <span class="timeline-expand-icon">
+              {{ expandedTransaction === 2 ? '−' : '+' }}
+            </span>
+
+          </button>
+
+          @if (expandedTransaction === 2) {
+            <div class="timeline-detail">
+
+              <div>
+                <span>TRANSACTION TYPE</span>
+                <strong>Merchant payment</strong>
+              </div>
+
+              <div>
+                <span>STATUS</span>
+                <strong class="detail-success">Successful</strong>
+              </div>
+
+              <div>
+                <span>REFERENCE</span>
+                <strong>DEMO-TXN-002</strong>
+              </div>
+
+            </div>
+          }
+
+        </div>
+
+      </div>
+
+
+      <!-- TIMELINE ENTRY 3 -->
+      <div class="timeline-entry"
+           [class.expanded]="expandedTransaction === 3">
+
+        <div class="timeline-rail">
+          <span class="timeline-node settlement-node">⇄</span>
+          <span class="timeline-connector"></span>
+        </div>
+
+        <div class="timeline-entry-content">
+
+          <button type="button"
+                  class="timeline-entry-button"
+                  [attr.aria-expanded]="expandedTransaction === 3"
+                  (click)="toggleTransaction(3)">
+
+            <div class="timeline-entry-main">
+
+              <div class="transaction-type-icon settlement-icon">⇄</div>
+
+              <div class="transaction-description">
+                <strong>Merchant settlement</strong>
+                <small>Bank payout · Yesterday</small>
+              </div>
+
+            </div>
+
+            <div class="transaction-entry-amount">
+              <strong class="amount-settlement">₹5,650.00</strong>
+              <span class="transaction-success">✓ Successful</span>
+            </div>
+
+            <span class="timeline-expand-icon">
+              {{ expandedTransaction === 3 ? '−' : '+' }}
+            </span>
+
+          </button>
+
+          @if (expandedTransaction === 3) {
+            <div class="timeline-detail">
+
+              <div>
+                <span>TRANSACTION TYPE</span>
+                <strong>Merchant settlement</strong>
+              </div>
+
+              <div>
+                <span>STATUS</span>
+                <strong class="detail-success">Successful</strong>
+              </div>
+
+              <div>
+                <span>REFERENCE</span>
+                <strong>DEMO-TXN-003</strong>
+              </div>
+
+            </div>
+          }
+
+        </div>
+
+      </div>
+
+      <div class="timeline-bottom">
+        <span>END OF SAMPLE ACTIVITY</span>
+        <span>FINVERSE TRANSACTION HISTORY</span>
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
+
+
+<!-- FINVERSE STATISTICS -->
+<section class="statistics-section" id="about" #statisticsSection>
+
+  <div class="statistics-background-glow"></div>
+  <div class="statistics-grid"></div>
+
+  <div class="statistics-heading">
+
+    <span class="section-eyebrow">
+      <span class="eyebrow-dot"></span>
+      THE FINVERSE ADVANTAGE
+    </span>
+
+    <h2>
+      Simplicity in every move.<br>
+      <span>Power in every layer.</span>
+    </h2>
+
+    <p>
+      One connected financial platform designed to make
+      managing, moving and monitoring money simpler.
+    </p>
+
+  </div>
+
+  <div class="statistics-container">
+
+    <!-- STAT 1 -->
+    <div class="statistic-item">
+
+      <div class="statistic-number">
+        <span class="stat-value"
+              [class.counted]="statsAnimated">
+          {{ walletCount  }}
+        </span>
+      </div>
+
+      <div class="statistic-label">
+        <strong>Unified Wallet</strong>
+        <span>One place for your financial activity.</span>
+      </div>
+
+      <div class="statistic-decoration">
+        <span>✦</span>
+      </div>
+
+    </div>
+
+
+    <!-- STAT 2 -->
+    <div class="statistic-item">
+
+      <div class="statistic-number">
+        <span class="stat-value">
+          {{ connectedLayersCount  }}
+        </span>
+      </div>
+
+      <div class="statistic-label">
+        <strong>Connected Layers</strong>
+        <span>Customers, merchants and banking.</span>
+      </div>
+
+      <div class="statistic-decoration">
+        <span>◈</span>
+      </div>
+
+    </div>
+
+
+    <!-- STAT 3 -->
+    <div class="statistic-item">
+
+      <div class="statistic-number">
+        <span class="stat-value">
+          {{ coreExperiencesCount  }}
+        </span>
+      </div>
+
+      <div class="statistic-label">
+        <strong>Core Experiences</strong>
+        <span>Wallet, transfers, commerce and security.</span>
+      </div>
+
+      <div class="statistic-decoration">
+        <span>◇</span>
+      </div>
+
+    </div>
+
+
+    <!-- STAT 4 -->
+    <div class="statistic-item">
+
+      <div class="statistic-number">
+        <span class="stat-value">
+          {{ visibilityCount  }}
+        </span>
+        <span class="stat-suffix">°</span>
+      </div>
+
+      <div class="statistic-label">
+        <strong>Financial Visibility</strong>
+        <span>A clearer picture of transaction activity.</span>
+      </div>
+
+      <div class="statistic-decoration">
+        <span>◎</span>
+      </div>
+
+    </div>
+
+  </div>
+
+  <div class="statistics-footer">
+
+    <div>
+      <span class="statistics-footer-dot"></span>
+      ONE CONNECTED FINANCIAL EXPERIENCE
+    </div>
+
+    <span>LESS COMPLEXITY. MORE CONTROL.</span>
+
+  </div>
+
+</section>
+
+
+<!-- FINVERSE SECURITY COMMAND CENTER -->
+<section class="security-command" id="security">
+
+  <div class="security-command-inner">
+
+    <!-- SECTION INTRO -->
+    <div class="security-intro">
+
+      <span class="security-overline">
+        <span class="security-overline-dot"></span>
+        SECURITY, BUILT INTO EVERY MOVE
+      </span>
+
+      <h2>
+        Every transaction.<br>
+        <span>Under control.</span>
+      </h2>
+
+      <p>
+        Behind every financial action, multiple layers
+        of checks work together to keep operations
+        controlled, consistent and traceable.
+      </p>
+
+    </div>
+
+
+    <!-- COMMAND CENTER -->
+    <div class="security-console">
+
+      <!-- CONSOLE HEADER -->
+      <div class="console-header">
+
+        <div class="console-brand">
+          <span class="console-brand-mark">✦</span>
+
+          <div>
+            <strong>FINVERSE</strong>
+            <small>SECURITY COMMAND CENTER</small>
+          </div>
+        </div>
+
+        <div class="console-mode">
+          <span></span>
+          SYSTEM OVERVIEW
+        </div>
+
+      </div>
+
+
+      <!-- CONSOLE BODY -->
+      <div class="console-body">
+
+        <!-- LEFT: TRANSACTION FLOW -->
+        <div class="security-flow">
+
+          <div class="console-section-label">
+            TRANSACTION PIPELINE
+            <span>ILLUSTRATIVE</span>
+          </div>
+
+
+          <!-- TRANSACTION -->
+          <div class="flow-transaction">
+
+            <div class="flow-transaction-icon">↗</div>
+
+            <div class="flow-transaction-info">
+              <small>OUTGOING TRANSACTION</small>
+              <strong>Wallet transfer</strong>
+              <span>Transaction initiated</span>
+            </div>
+
+            <div class="flow-transaction-status">
+              <span></span>
+              CHECKING
+            </div>
+
+          </div>
+
+
+          <!-- CONNECTION -->
+          <div class="flow-connector">
+            <span class="flow-connector-line"></span>
+            <span class="flow-connector-pulse"></span>
+          </div>
+
+
+          <!-- SECURITY CHECKS -->
+          <div class="flow-checks">
+
+            <div class="flow-check">
+
+              <div class="flow-check-icon">01</div>
+
+              <div class="flow-check-content">
+                <strong>Identity verification</strong>
+                <small>JWT authentication & role permissions</small>
+              </div>
+
+              <span class="flow-check-result">VERIFIED</span>
+
+            </div>
+
+
+            <div class="flow-check">
+
+              <div class="flow-check-icon">02</div>
+
+              <div class="flow-check-content">
+                <strong>Transaction validation</strong>
+                <small>Balance checks & transaction limits</small>
+              </div>
+
+              <span class="flow-check-result">PASSED</span>
+
+            </div>
+
+
+            <div class="flow-check">
+
+              <div class="flow-check-icon">03</div>
+
+              <div class="flow-check-content">
+                <strong>Risk assessment</strong>
+                <small>Rule-based fraud detection</small>
+              </div>
+
+              <span class="flow-check-result">CHECKED</span>
+
+            </div>
+
+
+            <div class="flow-check">
+
+              <div class="flow-check-icon">04</div>
+
+              <div class="flow-check-content">
+                <strong>Request protection</strong>
+                <small>Rate limiting & idempotency</small>
+              </div>
+
+              <span class="flow-check-result">ACTIVE</span>
+
+            </div>
+
+          </div>
+
+
+          <!-- FLOW FOOTER -->
+          <div class="flow-footer">
+            <span class="flow-footer-indicator"></span>
+            MULTIPLE VALIDATION LAYERS
+          </div>
+
+        </div>
+
+
+        <!-- RIGHT: SECURITY MONITOR -->
+        <div class="security-monitor">
+
+          <div class="monitor-header">
+
+            <div>
+              <span class="monitor-overline">PROTECTION OVERVIEW</span>
+              <h3>Security layers</h3>
+            </div>
+
+            <span class="monitor-icon">⌘</span>
+
+          </div>
+
+
+          <div class="monitor-layer">
+
+            <div class="monitor-layer-icon">◈</div>
+
+            <div>
+              <strong>Access control</strong>
+              <small>Authentication & RBAC</small>
+            </div>
+
+            <span class="monitor-indicator"></span>
+
+          </div>
+
+
+          <div class="monitor-layer">
+
+            <div class="monitor-layer-icon">⇄</div>
+
+            <div>
+              <strong>Wallet integrity</strong>
+              <small>Balance & ledger consistency</small>
+            </div>
+
+            <span class="monitor-indicator"></span>
+
+          </div>
+
+
+          <div class="monitor-layer">
+
+            <div class="monitor-layer-icon">⌁</div>
+
+            <div>
+              <strong>Fraud monitoring</strong>
+              <small>Rule-based detection</small>
+            </div>
+
+            <span class="monitor-indicator"></span>
+
+          </div>
+
+
+          <div class="monitor-layer">
+
+            <div class="monitor-layer-icon">⛨</div>
+
+            <div>
+              <strong>Abuse prevention</strong>
+              <small>Redis rate limiting</small>
+            </div>
+
+            <span class="monitor-indicator"></span>
+
+          </div>
+
+
+          <div class="monitor-layer">
+
+            <div class="monitor-layer-icon">▤</div>
+
+            <div>
+              <strong>Audit trail</strong>
+              <small>Traceable activity records</small>
+            </div>
+
+            <span class="monitor-indicator"></span>
+
+          </div>
+
+
+          <div class="monitor-note">
+            <span>i</span>
+            <p>
+              Illustrative interface. Security checks shown
+              represent implemented Finverse capabilities,
+              not live transaction telemetry.
+            </p>
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- CONSOLE FOOTER -->
+      <div class="console-footer">
+
+        <span>FINVERSE TRANSACTION SECURITY</span>
+
+        <span>
+          <i></i>
+          CONTROLLED FINANCIAL OPERATIONS
+        </span>
+
+      </div>
+
+    </div>
+
+
+    <!-- BOTTOM STATEMENT -->
+    <div class="security-closing">
+
+      <span>SECURITY IS NOT ONE FEATURE.</span>
+
+      <p>
+        It's a system of safeguards working together.
+      </p>
+
+    </div>
+
+  </div>
+
+</section>
+
+<!-- FINVERSE CORPORATE FOOTER -->
+<footer class="landing-footer" id="footer">
+
+  <div class="footer-top">
+
+    <!-- BRAND -->
+    <div class="footer-brand">
+      <a href="#top" class="footer-logo">
+        <span class="footer-logo-mark">✦</span>
+        FINVERSE
+      </a>
+
+      <p>
+        Bringing clarity to every transaction.
+        <br>
+        A smarter way to manage wallets, payments and financial operations.
+      </p>
+
+      <span class="footer-status">
+        <span></span>
+        BUILT FOR BETTER MONEY MOVEMENT
+      </span>
+    </div>
+
+
+    <!-- ABOUT -->
+   <div class="footer-column">
+  <h4>COMPANY</h4>
+  <a href="#about">About Finverse</a>
+  <a href="#experience">Our Vision</a>
+  <a href="#security">Our Approach</a>
+</div>
+
+
+    <!-- PRODUCT -->
+  <div class="footer-column">
+  <h4>PRODUCT</h4>
+  <a href="#experience">Digital Wallets</a>
+  <a href="#features">Payments & Features</a>
+  <a href="#transactions">Transactions</a>
+</div>
+
+
+    <!-- PLATFORM -->
+   <div class="footer-column">
+  <h4>PLATFORM</h4>
+  <a href="#security">Security</a>
+  <a href="#features">Platform Features</a>
+  <a href="#top">Explore Finverse</a>
+</div>
+
+  </div>
+
+
+  <!-- CREATOR SIGNATURE -->
+  <div class="footer-creator">
+
+    <div class="creator-label">
+      AN INDEPENDENT PROJECT, BUILT WITH PURPOSE
+    </div>
+
+    <div class="creator-signature">
+      <span class="creator-caption">Designed & developed by</span>
+      <span class="creator-name">Chetan Chimankare<span class="creator-period">.</span></span>
+    </div>
+
+    <div class="creator-mark">CC<span>®</span></div>
+
+  </div>
+
+
+  <!-- BOTTOM BAR -->
+  <div class="footer-bottom">
+
+    <span>© 2027 FINVERSE. ALL RIGHTS RESERVED.</span>
+
+    <span>MADE TO MOVE MONEY FORWARD.</span>
+
+    <a href="#top" class="footer-back-top">
+      BACK TO TOP <span>↑</span>
+    </a>
+
+  </div>
+
+</footer>
+
+</main>
